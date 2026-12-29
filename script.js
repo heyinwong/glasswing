@@ -59,11 +59,12 @@ class GlasswingPage {
     this.targetDate = tomorrowIso();
     this.localSuburb = "";
     this.peerPin = {
-      status: "checking",
+      status: "ready",
       matched: false,
       expectedShort: PINNED_TIDEMARK_SHA256.slice(0, 8),
       shortHash: null,
     };
+    this.lastDialogClosedAt = 0;
     this.lastBrief = null;
     this.logs = [];
     this.bound = false;
@@ -89,10 +90,10 @@ class GlasswingPage {
       }
     }
 
-    // Live cryptographic SHA-256 peer pinning against TideMark's published network JSON
-    verifyTideMarkFingerprint().then((pin) => {
-      this.peerPin = pin;
-      this.renderPeerPinBadges();
+    // Zero-contact before consent (§3.2): show pinned expected hash; verify live only on explicit click or after Consent Card Allow!
+    this.renderPeerPinBadges();
+    document.querySelector("#hero-pin-badge")?.addEventListener("click", () => {
+      this.verifyPeerPinLive();
     });
 
     // Top bar drawer controls
@@ -114,6 +115,9 @@ class GlasswingPage {
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        // Never close the slide-over drawer when Escape is dismissing a modal <dialog>
+        if (document.querySelector("dialog[open]") || e.target?.closest?.("dialog")) return;
+        if (Date.now() - this.lastDialogClosedAt < 400) return;
         const drawer = document.querySelector("#agent-drawer");
         if (drawer && !drawer.hidden) this.closeDrawer();
       }
@@ -229,15 +233,30 @@ class GlasswingPage {
     this.renderLogs();
   }
 
+  noteDialogClosed() {
+    this.lastDialogClosedAt = Date.now();
+  }
+
+  async verifyPeerPinLive() {
+    this.peerPin = { ...this.peerPin, status: "checking" };
+    this.renderPeerPinBadges();
+    this.peerPin = await verifyTideMarkFingerprint();
+    this.renderPeerPinBadges();
+    return this.peerPin;
+  }
+
   renderPeerPinBadges() {
     if (typeof document === "undefined") return;
     const heroBadge = document.querySelector("#hero-pin-badge");
     const drawerChip = document.querySelector("#drawer-pin-chip");
     const p = this.peerPin;
-    let heroText = `TideMark peer · sha256:${p.expectedShort}`;
-    let chipText = `sha256:${p.expectedShort}`;
+    let heroText = `TideMark pin · sha256:${p.expectedShort} (verify)`;
+    let chipText = `pin sha256:${p.expectedShort}`;
     let cls = "";
-    if (p.status === "pinned") {
+    if (p.status === "checking") {
+      heroText = `Verifying TideMark sha256:${p.expectedShort}…`;
+      chipText = `verifying…`;
+    } else if (p.status === "pinned") {
       heroText = `✓ TideMark pinned · sha256:${p.shortHash}`;
       chipText = `✓ pinned sha256:${p.shortHash}`;
       cls = "is-pinned";

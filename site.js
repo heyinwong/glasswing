@@ -101,6 +101,9 @@ export class AssistantMount {
     const decision = await answer;
 
     const allowed = decision === true || decision === "allow" || decision === "always";
+    if (allowed) {
+      App.page.verifyPeerPinLive();
+    }
     App.page.logCrossOriginTrace(
       allowed ? `Allowed → ${host} (live sky & tide fetched)` : `Declined → ${host} (nothing sent)`,
       allowed ? "allowed" : "declined"
@@ -175,6 +178,7 @@ export class AssistantMount {
     noBtn.textContent = content.decline;
     noBtn.addEventListener("click", dialog.close.bind(dialog, "decline"));
     dialog.addEventListener("close", () => {
+      App.page.noteDialogClosed();
       dialog.remove();
       resolve(dialog.returnValue === "confirm");
     });
