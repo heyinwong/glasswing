@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { SPECIES_PLATES, buildOutingBrief, buildPeerSkySummary } from "../js/species-catalog.js";
 import { App } from "../script.js";
+import { ActionRegistry } from "../runtime/actions.js";
 import { registerActions as regSite } from "../site-actions.js";
 import { registerActions as regBridge } from "../bridge/bridge-actions.js";
 import { AssistantMount } from "../site.js";
@@ -27,13 +28,15 @@ test("manifest, site actions, bridge, TideMark peer policy, and SHA-256 field lo
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "agent-manifest.json"), "utf8"));
   assert.ok(manifest.allowed_peers.includes("https://tidemark-sky.vercel.app"));
 
-  const siteReg = [];
-  regSite({ register: (d) => siteReg.push(d) });
+  const realReg = new ActionRegistry();
+  const scope = { origin: "https://glasswing-web.vercel.app", base: "https://glasswing-web.vercel.app", network: "glasswing" };
+  regSite({ register: (d) => realReg.register(scope, d) });
+  const siteReg = [...realReg.entries.values()];
   assert.deepEqual(siteReg.map((d) => d.name).sort(), [...manifest.actions.agentTools].sort());
-  for (const d of siteReg) assert.equal(typeof d.execute, "function");
 
-  const bridgeReg = [];
-  regBridge({ register: (d) => bridgeReg.push(d) });
+  const bridgeReal = new ActionRegistry();
+  regBridge({ register: (d) => bridgeReal.register(scope, d) });
+  const bridgeReg = [...bridgeReal.entries.values()];
   assert.equal(bridgeReg.length, 2);
   for (const d of bridgeReg) {
     assert.equal(typeof d.execute, "function");

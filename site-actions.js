@@ -9,7 +9,7 @@ export function registerActions(registry) {
       "Read the active Glasswing bird plate, target date, version, peer TideMark link, pre-formatted <140-char TideMark sky request, and sealed field logs.",
     effect: "read",
     availability: "local-only",
-    parameters: { type: "object", properties: {} },
+    inputSchema: { type: "object", properties: {} },
     execute: async () => App.page.getState(),
   });
 
@@ -18,7 +18,7 @@ export function registerActions(registry) {
     description: "Focus or open a specific bird plate on the Glasswing monograph page.",
     effect: "write",
     availability: "local-only",
-    parameters: {
+    inputSchema: {
       type: "object",
       properties: {
         speciesId: { type: "string", enum: SPECIES_PLATES.map((s) => s.id) },
@@ -33,7 +33,7 @@ export function registerActions(registry) {
     description: "List Glasswing's 7 NSW coastal and woodland bird plates, optionally filtered by habitat (coast, wetland, woodland).",
     effect: "read",
     availability: "local-only",
-    parameters: {
+    inputSchema: {
       type: "object",
       properties: {
         habitat: { type: "string", enum: ["all", "coast", "wetland", "woodland"] },
@@ -66,7 +66,7 @@ export function registerActions(registry) {
       "Build a structured ethical field-walk brief for a species and ISO date, including stationId, lens guide, wind/tide thresholds, ethics note, and a <140-char TideMark query.",
     effect: "read",
     availability: "local-only",
-    parameters: {
+    inputSchema: {
       type: "object",
       properties: {
         speciesId: { type: "string" },
@@ -87,7 +87,7 @@ export function registerActions(registry) {
       "Irreversibly seal a Web Crypto SHA-256 birding outing or sighting log entry. Call website_get_journal_state in the same turn for expectedVersion. The browser asks the visitor to confirm first.",
     effect: "irreversible",
     availability: "local-only",
-    parameters: {
+    inputSchema: {
       type: "object",
       properties: {
         speciesId: { type: "string", enum: SPECIES_PLATES.map((s) => s.id) },

@@ -8,7 +8,7 @@ export function registerActions(registry) {
     effect: "read",
     availability: "bridge",
     callerOrigins: ["*"],
-    parameters: {
+    inputSchema: {
       type: "object",
       properties: {
         habitat: { type: "string", enum: ["all", "coast", "wetland", "woodland"] },
@@ -40,7 +40,7 @@ export function registerActions(registry) {
     effect: "read",
     availability: "bridge",
     callerOrigins: ["*"],
-    parameters: {
+    inputSchema: {
       type: "object",
       properties: {
         speciesId: { type: "string" },
