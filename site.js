@@ -5,13 +5,13 @@ import { ChatFollow } from "./chat-follow.js";
 
 export class AssistantMount {
   static GREETING =
-    "Ask which guided NSW bird walk fits tomorrow's light, tide, and wind — I check live conditions on TideMark after you approve, and can seal a demo SHA-256 walk pass (no payment collected).";
+    "Ask which guided NSW bird walk fits tomorrow's light, tide, and wind — I check live conditions on TideMark after you approve, and can reserve a spot for you (pay on arrival).";
 
   static DIALOGS = {
     seal_field_log: {
-      title: "Confirm this demo dawn walk pass?",
-      sentence: "No payment is collected online (demo reservation). This seals an immutable SHA-256 pass in this session.",
-      confirm: "Confirm pass",
+      title: "Reserve this guided walk?",
+      sentence: "Nothing is charged online — you pay on arrival (simulated booking kept in this session).",
+      confirm: "Reserve spot",
       decline: "Cancel",
     },
   };

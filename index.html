@@ -45,7 +45,7 @@
         <p class="folio-kicker">Sydney &amp; Coastal NSW · Small-Group Photo Walks</p>
         <h1>Guided dawn walks, checked against live tide &amp; wind.</h1>
         <p class="cover-lead">
-          Ask our guide which walk works best tomorrow, or pick a bird below for live golden-hour conditions and demo booking.
+          Ask our guide which walk works best tomorrow, or pick a bird below to check live golden-hour conditions and reserve a spot.
         </p>
 
         <!-- Direct Spotlight AI Bar right in the hero -->
@@ -106,7 +106,7 @@
       </div>
 
       <div id="logs-wrap" class="logs-wrap" hidden>
-        <p class="folio-kicker" style="margin:24px 0 8px;">Confirmed Demo Walk Passes (SHA-256)</p>
+        <p class="folio-kicker" style="margin:24px 0 8px;">Your Bookings</p>
         <div id="logs-list" class="logs-list"></div>
       </div>
     </section>
@@ -145,25 +145,25 @@
           <div><dt>Optics</dt><dd id="sheet-optics"></dd></div>
         </dl>
 
-        <!-- Inline Lightweight Demo Walk Reservation (Business Impact) -->
+        <!-- Inline Walk Reservation -->
         <form id="demo-book-form" class="demo-book-form" hidden>
           <div class="book-row">
-            <input id="book-name" type="text" maxlength="60" placeholder="Your name (demo only)" required>
+            <input id="book-name" type="text" maxlength="60" placeholder="Your name" required>
             <select id="book-guests" aria-label="Guests">
               <option value="1">1 guest</option>
               <option value="2">2 guests</option>
               <option value="3">3 guests</option>
               <option value="4">4 guests</option>
             </select>
-            <button type="submit" class="btn-terracotta">Confirm Pass</button>
+            <button type="submit" class="btn-terracotta">Confirm</button>
           </div>
-          <p class="book-disclaimer" id="book-total-note">Demo booking — no payment collected, issues a SHA-256 Field Pass.</p>
+          <p class="book-disclaimer" id="book-total-note">Pay on arrival — practice site, nothing is charged.</p>
         </form>
         <p id="sheet-book-result" class="book-result" role="status" hidden></p>
 
         <div class="sheet-actions">
-          <button type="button" id="btn-sheet-tidemark" class="btn-terracotta">Ask AI to check tide &amp; plan →</button>
-          <button type="button" id="btn-toggle-reserve" class="btn-outline-paper">Reserve Demo Pass</button>
+          <button type="button" id="btn-sheet-tidemark" class="btn-terracotta">Check live tide &amp; plan with AI →</button>
+          <button type="button" id="btn-toggle-reserve" class="btn-outline-paper">Reserve a spot</button>
         </div>
       </div>
     </div>
@@ -171,7 +171,7 @@
 
   <footer class="colophon">
     <div class="shell colophon-inner">
-      <span>Demo eco-walks (no payment collected) · Plates: John &amp; Elizabeth Gould (1840–1848, Public Domain) · <a href="./agent-manifest.json" id="manifest-link" target="_blank" rel="noopener">agent-manifest.json</a></span>
+      <span>Simulated bookings only (nothing is charged) · Plates: John &amp; Elizabeth Gould (1840–1848, Public Domain) · <a href="./agent-manifest.json" id="manifest-link" target="_blank" rel="noopener">agent-manifest.json</a></span>
       <code id="network-url-display">./glasswing</code>
     </div>
   </footer>

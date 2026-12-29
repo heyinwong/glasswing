@@ -103,13 +103,13 @@ class GlasswingPage {
         speciesId: this.activeSpecies.id,
         observationType: "planned-walk",
         guests,
-        note: `Demo dawn pass for ${name} (${guests} guest${guests > 1 ? "s" : ""})`,
+        note: `${name} (${guests} guest${guests > 1 ? "s" : ""})`,
         expectedVersion: this.version,
       });
       const out = document.querySelector("#sheet-book-result");
       if (out && res.ok) {
         out.hidden = false;
-        out.textContent = `Demo Pass ${res.log.logId} confirmed (A$${res.log.totalAud} pay on arrival · SHA-256 ${res.log.sha256.slice(0, 14)}…).`;
+        out.textContent = `Booking confirmed · Ref ${res.log.logId} · A$${res.log.totalAud} pay on arrival.`;
         const form = document.querySelector("#demo-book-form");
         if (form) form.hidden = true;
       }
@@ -157,7 +157,7 @@ class GlasswingPage {
     const guests = Number(document.querySelector("#book-guests")?.value || 1);
     const total = (this.activeSpecies?.walkPriceAud || 95) * guests;
     const el = document.querySelector("#book-total-note");
-    if (el) el.textContent = `Demo total A$${total} (pay on arrival · no payment collected · issues SHA-256 pass).`;
+    if (el) el.textContent = `Total A$${total} · Pay on arrival (simulated booking, nothing is charged).`;
   }
 
   selectSpecies(speciesId, openModal = false) {
@@ -348,8 +348,8 @@ class GlasswingPage {
     for (const l of this.logs) {
       const div = document.createElement("div");
       div.className = "log-item";
-      const price = l.totalAud ? ` · A$${l.totalAud}` : "";
-      div.innerHTML = `<strong>${escapeHtml(l.logId)}</strong> · ${escapeHtml(l.commonName)} (${escapeHtml(l.date)}${price}) — ${escapeHtml(l.note)}<div class="log-hash">${escapeHtml(l.sha256)}</div>`;
+      const price = l.totalAud ? ` · A$${l.totalAud} pay on arrival` : "";
+      div.innerHTML = `<strong>Ref ${escapeHtml(l.logId)}</strong> · ${escapeHtml(l.commonName)} (${escapeHtml(l.date)}${price}) — ${escapeHtml(l.note)}<div class="log-hash">Verified receipt: ${escapeHtml(l.sha256.slice(0, 24))}…</div>`;
       list.append(div);
     }
   }
