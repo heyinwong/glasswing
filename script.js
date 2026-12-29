@@ -1,4 +1,4 @@
-// Glasswing page controller (Origin A — Coastal NSW Birding & Citizen-Science Field Journal).
+// Glasswing page controller (Origin A — Product-Native Coastal NSW Field Journal + Slide-Over Agent Drawer).
 import {
   SPECIES_PLATES,
   buildFieldLogEntry,
@@ -8,6 +8,8 @@ import {
   findSpecies,
 } from "./js/species-catalog.js";
 import { fetchSpeciesDawnSnapshot } from "./js/live-sky-preview.js";
+import { NSW_SUBURBS, rankSpeciesBySuburb } from "./js/suburbs.js";
+import { PINNED_TIDEMARK_SHA256, verifyTideMarkFingerprint } from "./js/peer-integrity.js";
 
 const ALLOWED_OBS_TYPES = ["field-sighting", "planned-walk"];
 
@@ -21,12 +23,48 @@ function tomorrowIso() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+export function verifyDecisionAgainstRules(species, { windKmh, rainPct, proposedVerdict = "go" } = {}) {
+  const rawVerdict = ["go", "adjust", "caution"].includes(proposedVerdict) ? proposedVerdict : "go";
+  const wind = typeof windKmh === "number" && Number.isFinite(windKmh) ? windKmh : null;
+  const rain = typeof rainPct === "number" && Number.isFinite(rainPct) ? rainPct : null;
+
+  let verdict = rawVerdict;
+  let adjustedByCode = false;
+  let guardNote = `Verified by local code: conditions within ${species.commonName} thresholds (≤ ${species.maxWindKmh} km/h).`;
+
+  if (wind !== null && wind > species.maxWindKmh) {
+    if (verdict === "go") adjustedByCode = true;
+    verdict = "caution";
+    guardNote = adjustedByCode
+      ? `Code guard overrode model's GO → CAUTION: dawn wind ${wind} km/h exceeds ${species.maxWindKmh} km/h species limit.`
+      : `Verified by local code: dawn wind ${wind} km/h exceeds ${species.maxWindKmh} km/h species limit.`;
+  } else if (rain !== null && rain >= 75) {
+    if (verdict === "go") adjustedByCode = true;
+    verdict = "caution";
+    guardNote = adjustedByCode
+      ? `Code guard overrode model's GO → CAUTION: rain probability ${rain}% is too high for coastal optics.`
+      : `Verified by local code: rain probability ${rain}% warrants caution.`;
+  } else if (wind !== null) {
+    guardNote = `Verified by local code: dawn wind ${wind} km/h ≤ ${species.maxWindKmh} km/h limit.`;
+  }
+
+  return { verdict, adjustedByCode, guardNote };
+}
+
 class GlasswingPage {
   constructor() {
     this.version = 1;
     this.activeHabitat = "all";
     this.activeSpecies = SPECIES_PLATES[0];
     this.targetDate = tomorrowIso();
+    this.localSuburb = "";
+    this.peerPin = {
+      status: "checking",
+      matched: false,
+      expectedShort: PINNED_TIDEMARK_SHA256.slice(0, 8),
+      shortHash: null,
+    };
+    this.lastBrief = null;
     this.logs = [];
     this.bound = false;
   }
@@ -41,17 +79,71 @@ class GlasswingPage {
       netEl.textContent = new URL("glasswing", window.location.href).href;
     }
 
+    // Populate Sydney/NSW suburb autocomplete datalist
+    const dl = document.querySelector("#nsw-suburbs");
+    if (dl) {
+      for (const s of NSW_SUBURBS) {
+        const opt = document.createElement("option");
+        opt.value = s.name;
+        dl.append(opt);
+      }
+    }
+
+    // Live cryptographic SHA-256 peer pinning against TideMark's published network JSON
+    verifyTideMarkFingerprint().then((pin) => {
+      this.peerPin = pin;
+      this.renderPeerPinBadges();
+    });
+
+    // Top bar drawer controls
+    document.querySelector("#btn-open-guide")?.addEventListener("click", () => {
+      const drawer = document.querySelector("#agent-drawer");
+      if (drawer?.hidden) this.openDrawer(false);
+      else this.closeDrawer();
+    });
+
     document.querySelector("#btn-connect-ai")?.addEventListener("click", () => {
       this.openAiSettings();
     });
 
-    document.querySelector("#hero-ask-form")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const q = document.querySelector("#hero-ask-input")?.value?.trim();
-      const prompt = q || `Which NSW coastal birding spot has the calmest wind and best tide tomorrow (${this.targetDate})? Check TideMark across origins.`;
-      this.submitOrPromptConcierge(prompt);
+    document.querySelector("#btn-close-drawer")?.addEventListener("click", () => this.closeDrawer());
+    document.querySelector("#drawer-backdrop")?.addEventListener("click", () => this.closeDrawer());
+    document.querySelector("#btn-view-card")?.addEventListener("click", () => {
+      this.closeDrawer();
+      document.querySelector("#field-brief-section")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        const drawer = document.querySelector("#agent-drawer");
+        if (drawer && !drawer.hidden) this.closeDrawer();
+      }
     });
 
+    // Product-Native Dawn Planner Bar
+    document.querySelector("#planner-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const suburb = document.querySelector("#planner-suburb")?.value?.trim() || "";
+      const speciesSel = document.querySelector("#planner-species")?.value || "best";
+      this.localSuburb = suburb;
+      await this.runDawnPlanner(suburb, speciesSel);
+    });
+
+    document.querySelector("#btn-close-brief")?.addEventListener("click", () => {
+      const sec = document.querySelector("#field-brief-section");
+      if (sec) sec.hidden = true;
+    });
+
+    document.querySelector("#btn-brief-ai")?.addEventListener("click", () => {
+      const sp = this.lastBrief?.species || this.activeSpecies;
+      this.triggerAiFieldBrief(sp, this.localSuburb);
+    });
+
+    document.querySelector("#btn-brief-log")?.addEventListener("click", () => {
+      const sp = this.lastBrief?.species || this.activeSpecies;
+      this.openPlateSheet(sp.id, true);
+    });
+
+    // Habitat filter bar
     document.querySelectorAll("#habitat-bar .hab-link").forEach((b) => {
       b.addEventListener("click", () => {
         this.activeHabitat = b.dataset.habitat || "all";
@@ -62,6 +154,7 @@ class GlasswingPage {
       });
     });
 
+    // Featured hero plate
     const openHero = () => this.openPlateSheet(SPECIES_PLATES[0].id);
     const hero = document.querySelector("#hero-plate");
     hero?.addEventListener("click", openHero);
@@ -76,11 +169,14 @@ class GlasswingPage {
       document.querySelector("#plate-dialog")?.close();
     });
 
-    document.querySelector("#btn-sheet-tidemark")?.addEventListener("click", () => {
+    document.querySelector("#btn-sheet-tidemark")?.addEventListener("click", async () => {
       document.querySelector("#plate-dialog")?.close();
       const sp = this.activeSpecies;
-      const prompt = `Check live golden hour, tide & wind on TideMark for ${sp.commonName} (${sp.siteName}) on ${this.targetDate}, and tell me if tomorrow dawn is worth the trip.`;
-      this.submitOrPromptConcierge(prompt);
+      if (this.isAiReady()) {
+        this.triggerAiFieldBrief(sp, this.localSuburb);
+      } else {
+        await this.runDawnPlanner(this.localSuburb, sp.id);
+      }
     });
 
     document.querySelector("#btn-toggle-sighting")?.addEventListener("click", () => {
@@ -133,20 +229,111 @@ class GlasswingPage {
     this.renderLogs();
   }
 
+  renderPeerPinBadges() {
+    if (typeof document === "undefined") return;
+    const heroBadge = document.querySelector("#hero-pin-badge");
+    const drawerChip = document.querySelector("#drawer-pin-chip");
+    const p = this.peerPin;
+    let heroText = `TideMark peer · sha256:${p.expectedShort}`;
+    let chipText = `sha256:${p.expectedShort}`;
+    let cls = "";
+    if (p.status === "pinned") {
+      heroText = `✓ TideMark pinned · sha256:${p.shortHash}`;
+      chipText = `✓ pinned sha256:${p.shortHash}`;
+      cls = "is-pinned";
+    } else if (p.status === "drifted") {
+      heroText = `⚠ TideMark network changed · sha256:${p.shortHash}`;
+      chipText = `⚠ changed sha256:${p.shortHash}`;
+      cls = "is-drifted";
+    }
+    for (const el of [heroBadge, drawerChip]) {
+      if (!el) continue;
+      el.classList.remove("is-pinned", "is-drifted");
+      if (cls) el.classList.add(cls);
+    }
+    if (heroBadge) heroBadge.textContent = heroText;
+    if (drawerChip) drawerChip.textContent = chipText;
+  }
+
   isAiReady() {
     const btn = document.querySelector("#btn-connect-ai");
     return Boolean(btn?.classList.contains("is-ready"));
   }
 
+  openDrawer(openSettings = false) {
+    if (typeof document === "undefined") return;
+    const drawer = document.querySelector("#agent-drawer");
+    const backdrop = document.querySelector("#drawer-backdrop");
+    if (drawer) drawer.hidden = false;
+    if (backdrop) backdrop.hidden = false;
+    document.querySelector("#btn-open-guide")?.setAttribute("aria-expanded", "true");
+    document.querySelector("#btn-connect-ai")?.setAttribute("aria-expanded", "true");
+    if (openSettings) {
+      const settingsDetails = document.querySelector("#ai-settings-drawer");
+      if (settingsDetails) settingsDetails.open = true;
+      const inner = document.querySelector("#agent-app .ns-settings");
+      if (inner) inner.open = true;
+    }
+  }
+
+  closeDrawer() {
+    if (typeof document === "undefined") return;
+    const drawer = document.querySelector("#agent-drawer");
+    const backdrop = document.querySelector("#drawer-backdrop");
+    if (drawer) drawer.hidden = true;
+    if (backdrop) backdrop.hidden = true;
+    document.querySelector("#btn-open-guide")?.setAttribute("aria-expanded", "false");
+    document.querySelector("#btn-connect-ai")?.setAttribute("aria-expanded", "false");
+  }
+
   openAiSettings() {
-    const drawer = document.querySelector("#ai-settings-drawer");
-    if (drawer) drawer.open = true;
-    const inner = document.querySelector("#agent-app .ns-settings");
-    if (inner) inner.open = true;
-    document.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth" });
+    this.openDrawer(true);
     setTimeout(() => {
       document.querySelector("#agent-app .ns-settings-body input[type='password'], #agent-app .ns-settings-body input")?.focus();
-    }, 320);
+    }, 120);
+  }
+
+  async runDawnPlanner(suburb, speciesChoice) {
+    let sp;
+    if (!speciesChoice || speciesChoice === "best") {
+      const ranked = rankSpeciesBySuburb(suburb, SPECIES_PLATES);
+      sp = ranked.suburb ? findSpecies(ranked.ranked[0].speciesId) : SPECIES_PLATES[0];
+    } else {
+      sp = findSpecies(speciesChoice);
+    }
+    this.activeSpecies = sp;
+
+    // Always render instant Zero-Key live brief first (zero wait!)
+    const snap = await fetchSpeciesDawnSnapshot(sp, this.targetDate);
+    this.renderDecisionBrief(
+      {
+        speciesId: sp.id,
+        isoDate: this.targetDate,
+        suburb,
+        goldenHour: snap.golden,
+        tideSummary: sp.preferredTide,
+        windKmh: snap.windKmh ?? 0,
+        cloudPct: snap.cloudPct ?? undefined,
+        proposedVerdict: snap.ok ? "go" : "caution",
+        headline: snap.ok
+          ? `${sp.commonName} looks favourable at ${sp.shortPlace} tomorrow dawn.`
+          : `${sp.shortPlace} looks breezy tomorrow — check sheltered spots or TideMark timing.`,
+        tip: `${sp.focalGuide}. ${sp.ethicsNote}`,
+      },
+      "zero-key-live"
+    );
+
+    // If visitor already connected an AI key, automatically enrich with full cross-origin TideMark agent!
+    if (this.isAiReady()) {
+      this.triggerAiFieldBrief(sp, suburb);
+    }
+  }
+
+  triggerAiFieldBrief(sp, suburb = "") {
+    const suburbClause = suburb ? `Starting locally from ${suburb} (never send my suburb to TideMark), ` : "";
+    const prompt =
+      `${suburbClause}check live golden hour, harmonic tide & wind on TideMark for ${sp.commonName} (${sp.stationId}) on ${this.targetDate}, then call render_field_brief to update my Field Brief card.`;
+    this.submitOrPromptConcierge(prompt);
   }
 
   submitOrPromptConcierge(prompt) {
@@ -156,15 +343,138 @@ class GlasswingPage {
       inp.dispatchEvent(new Event("input", { bubbles: true }));
     }
     if (this.isAiReady()) {
-      document.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth" });
+      this.openDrawer(false);
       setTimeout(() => {
         const sendBtn = document.querySelector("#ns-send, #agent-app .ns-send");
         if (sendBtn && !sendBtn.disabled) sendBtn.click();
         else inp?.focus();
-      }, 250);
+      }, 140);
     } else {
       this.openAiSettings();
     }
+  }
+
+  renderDecisionBrief(args = {}, source = "agent-tidemark") {
+    const sp = findSpecies(args.speciesId);
+    const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(String(args.isoDate || "")) ? args.isoDate : this.targetDate;
+    const suburbInput = String(args.suburb ?? this.localSuburb ?? "").trim();
+    const distInfo = suburbInput ? rankSpeciesBySuburb(suburbInput, [sp]) : { suburb: null, ranked: [] };
+    const matchedDist = distInfo.suburb ? distInfo.ranked[0] : null;
+
+    const windNum = typeof args.windKmh === "number" && Number.isFinite(args.windKmh) ? Math.round(args.windKmh * 10) / 10 : null;
+    const cloudNum = typeof args.cloudPct === "number" && Number.isFinite(args.cloudPct) ? Math.round(args.cloudPct) : null;
+    const rainNum = typeof args.rainPct === "number" && Number.isFinite(args.rainPct) ? Math.round(args.rainPct) : null;
+
+    const guard = verifyDecisionAgainstRules(sp, {
+      windKmh: windNum,
+      rainPct: rainNum,
+      proposedVerdict: args.proposedVerdict,
+    });
+
+    this.activeSpecies = sp;
+    this.lastBrief = {
+      species: sp,
+      isoDate,
+      suburb: distInfo.suburb?.name || null,
+      distanceKm: matchedDist?.distanceKm ?? null,
+      estDriveMin: matchedDist?.estDriveMin ?? null,
+      verdict: guard.verdict,
+      adjustedByCode: guard.adjustedByCode,
+      guardNote: guard.guardNote,
+      source,
+    };
+
+    if (typeof document !== "undefined") {
+      const sec = document.querySelector("#field-brief-section");
+      if (sec) sec.hidden = false;
+
+      const set = (sel, txt) => {
+        const el = document.querySelector(sel);
+        if (el) el.textContent = txt;
+      };
+      const img = document.querySelector("#brief-img");
+      if (img) {
+        img.src = sp.image;
+        img.alt = `${sp.commonName} — 1848 Gould lithograph`;
+      }
+      set("#brief-date-label", `Dawn Field Brief · ${isoDate}`);
+      set("#brief-source-pill", source === "agent-tidemark" ? "Cross-Origin TideMark + Code Check" : "Zero-Key Live Preview");
+      set("#brief-species-title", sp.commonName);
+      set("#brief-site-line", `${sp.siteName} (${sp.coords})`);
+
+      const distPill = document.querySelector("#brief-distance-pill");
+      if (distPill) {
+        if (matchedDist && distInfo.suburb) {
+          distPill.hidden = false;
+          distPill.textContent = `${matchedDist.distanceKm} km · ~${matchedDist.estDriveMin} min from ${distInfo.suburb.name}`;
+        } else {
+          distPill.hidden = true;
+        }
+      }
+
+      const vPill = document.querySelector("#brief-verdict-pill");
+      if (vPill) {
+        vPill.classList.remove("is-go", "is-adjust", "is-caution");
+        if (guard.verdict === "go") {
+          vPill.classList.add("is-go");
+          vPill.textContent = "● Go · Ideal Dawn";
+        } else if (guard.verdict === "adjust") {
+          vPill.classList.add("is-adjust");
+          vPill.textContent = "● Go · Adjust Timing";
+        } else {
+          vPill.classList.add("is-caution");
+          vPill.textContent = "● Caution · Check Conditions";
+        }
+      }
+
+      set("#brief-headline", String(args.headline || `${sp.commonName} dawn brief ready.`).slice(0, 160));
+      set("#brief-tip", String(args.tip || `${sp.focalGuide} · ${sp.ethicsNote}`).slice(0, 220));
+      set("#brief-golden", String(args.goldenHour || "—"));
+      set("#brief-tide", String(args.tideSummary || sp.preferredTide));
+      set("#brief-wind", windNum !== null ? `${windNum} km/h (max ${sp.maxWindKmh})` : `Limit ${sp.maxWindKmh} km/h`);
+
+      const skyParts = [];
+      if (cloudNum !== null) skyParts.push(`${cloudNum}% cloud`);
+      if (rainNum !== null) skyParts.push(`${rainNum}% rain`);
+      set("#brief-sky", skyParts.length ? skyParts.join(" · ") : "Live sky ready");
+
+      const guardBar = document.querySelector("#brief-guard-bar");
+      guardBar?.classList.toggle("is-adjusted", guard.adjustedByCode || guard.verdict === "caution");
+      set("#brief-guard-text", `${guard.adjustedByCode ? "⚠ " : "✓ "}${guard.guardNote}`);
+
+      const aiBtn = document.querySelector("#btn-brief-ai");
+      if (aiBtn) {
+        aiBtn.textContent = source === "agent-tidemark" ? "Re-run AI TideMark check →" : "Verify live tide via AI (TideMark) →";
+      }
+
+      const privParts = [];
+      if (distInfo.suburb) privParts.push(`Privacy: "${distInfo.suburb.name}" stayed strictly local on Glasswing`);
+      else privParts.push("Privacy: zero personal location transmitted across origins");
+      privParts.push(
+        this.peerPin.status === "pinned"
+          ? `✓ TideMark pinned sha256:${this.peerPin.shortHash}`
+          : `TideMark expected sha256:${this.peerPin.expectedShort}`
+      );
+      set("#brief-privacy-line", privParts.join(" · "));
+
+      if (source === "zero-key-live") {
+        sec?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } else {
+        const toast = document.querySelector("#drawer-brief-toast");
+        if (toast) toast.hidden = false;
+      }
+    }
+
+    return {
+      ok: true,
+      renderedOnMainPage: true,
+      speciesId: sp.id,
+      siteName: sp.siteName,
+      localDistanceKm: matchedDist?.distanceKm ?? null,
+      verifiedVerdict: guard.verdict,
+      adjustedByCodeGuard: guard.adjustedByCode,
+      codeGuardNote: guard.guardNote,
+    };
   }
 
   selectSpecies(speciesId, openModal = false) {
@@ -179,7 +489,7 @@ class GlasswingPage {
     };
   }
 
-  openPlateSheet(speciesId) {
+  openPlateSheet(speciesId, openSightingForm = false) {
     const sp = findSpecies(speciesId);
     this.activeSpecies = sp;
     const set = (sel, txt) => {
@@ -202,7 +512,7 @@ class GlasswingPage {
     set("#sheet-ethics", `Field ethics: ${sp.ethicsNote}`);
 
     const form = document.querySelector("#sighting-form");
-    if (form) form.hidden = true;
+    if (form) form.hidden = !openSightingForm;
     const out = document.querySelector("#sheet-book-result");
     if (out) { out.hidden = true; out.textContent = ""; }
 
@@ -229,6 +539,7 @@ class GlasswingPage {
     const dlg = document.querySelector("#plate-dialog");
     if (dlg && !dlg.open && typeof dlg.showModal === "function") {
       dlg.showModal();
+      if (openSightingForm) document.querySelector("#sight-note")?.focus();
     }
   }
 
@@ -240,8 +551,10 @@ class GlasswingPage {
     return {
       version: this.version,
       targetDate: this.targetDate,
+      localSuburb: this.localSuburb || null,
       activeSpecies: buildOutingBrief({ species: this.activeSpecies, isoDate: this.targetDate }),
       peerSkySummary: buildPeerSkySummary(this.activeSpecies, this.targetDate),
+      peerPin: { ...this.peerPin },
       partnerLinks: { tideMark: partnerHref },
       availableSpeciesIds: SPECIES_PLATES.map((s) => s.id),
       allowedObservationTypes: [...ALLOWED_OBS_TYPES],
@@ -361,11 +674,9 @@ class GlasswingPage {
   }
 }
 
-export class App {
-  static page = new GlasswingPage();
-}
+export const App = { page: new GlasswingPage() };
 
-if (typeof window !== "undefined") {
+if (typeof document !== "undefined") {
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => App.page.initDom());
   } else {

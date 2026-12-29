@@ -1,12 +1,13 @@
-// Site actions for Glasswing (Origin A — Coastal NSW Field Monograph).
+// Site actions for Glasswing (Origin A — Coastal NSW Field Journal).
 import { App } from "./script.js";
 import { SPECIES_PLATES, buildOutingBrief, findSpecies } from "./js/species-catalog.js";
+import { rankSpeciesBySuburb } from "./js/suburbs.js";
 
 export function registerActions(registry) {
   registry.register({
     name: "get_journal_state",
     description:
-      "Read the active Glasswing bird plate, target date, version, peer TideMark link, pre-formatted <140-char TideMark sky request, and sealed field logs.",
+      "Read the active Glasswing bird plate, visitor's local starting suburb, date, version, TideMark SHA-256 peer pin status, peer link, <140-char TideMark query, and sealed field logs.",
     effect: "read",
     availability: "local-only",
     inputSchema: { type: "object", properties: {} },
@@ -61,6 +62,31 @@ export function registerActions(registry) {
   });
 
   registry.register({
+    name: "rank_nearby_sites",
+    description:
+      "Compute exact local Haversine distance (km) and dawn drive time from a Sydney/NSW suburb to Glasswing birding sites without ever sending the visitor's suburb to external origins.",
+    effect: "read",
+    availability: "local-only",
+    inputSchema: {
+      type: "object",
+      properties: {
+        suburb: { type: "string", description: "Sydney or NSW starting suburb (e.g. Wolli Creek, Sydney CBD, Parramatta, Manly)." },
+        speciesId: { type: "string", description: "Optional speciesId to focus on." },
+      },
+      required: ["suburb"],
+    },
+    execute: async (args = {}) => {
+      const list = args.speciesId ? [findSpecies(args.speciesId)] : SPECIES_PLATES;
+      const result = rankSpeciesBySuburb(args.suburb, list);
+      return {
+        privacyBoundary: "Computed 100% locally in Glasswing; never transmitted to TideMark.",
+        matchedSuburb: result.suburb ? result.suburb.name : null,
+        sites: result.ranked,
+      };
+    },
+  });
+
+  registry.register({
     name: "build_outing_brief",
     description:
       "Build a structured ethical field-walk brief for a species and ISO date, including stationId, lens guide, wind/tide thresholds, ethics note, and a <140-char TideMark query.",
@@ -79,6 +105,32 @@ export function registerActions(registry) {
       const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(String(args.isoDate || "")) ? args.isoDate : App.page.targetDate;
       return buildOutingBrief({ species, isoDate });
     },
+  });
+
+  registry.register({
+    name: "render_field_brief",
+    description:
+      "Render a structured Dawn Decision Card directly onto the main Glasswing page canvas after checking live conditions. Deterministic site code verifies windKmh against the species limit before displaying the Go/Caution verdict.",
+    effect: "write",
+    availability: "local-only",
+    inputSchema: {
+      type: "object",
+      properties: {
+        speciesId: { type: "string", enum: SPECIES_PLATES.map((s) => s.id) },
+        isoDate: { type: "string", description: "Target YYYY-MM-DD date." },
+        suburb: { type: "string", description: "Optional local starting suburb (never sent to TideMark)." },
+        goldenHour: { type: "string", description: "Dawn golden-hour window from TideMark, e.g. '05:29–06:23'." },
+        tideSummary: { type: "string", description: "Short dawn tide note from TideMark, e.g. '0.88 m · Ebbing'." },
+        windKmh: { type: "number", description: "Dawn wind speed in km/h from TideMark." },
+        cloudPct: { type: "number", description: "Dawn cloud cover % from TideMark." },
+        rainPct: { type: "number", description: "Optional rain probability %." },
+        proposedVerdict: { type: "string", enum: ["go", "adjust", "caution"] },
+        headline: { type: "string", description: "Crisp 1-sentence recommendation (max 140 chars)." },
+        tip: { type: "string", description: "Specific arrival time, boardwalk/perch tip, or tide timing advice (max 200 chars)." },
+      },
+      required: ["speciesId", "goldenHour", "tideSummary", "windKmh", "proposedVerdict", "headline"],
+    },
+    execute: async (args = {}) => App.page.renderDecisionBrief(args, "agent-tidemark"),
   });
 
   registry.register({

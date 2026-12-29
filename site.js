@@ -1,11 +1,11 @@
-// Mounts Open Agentic Web browser runtime inside Glasswing (Origin A)
-// with visible Cross-Origin TideMark Trace and native SHA-256 confirmation dialog.
+// Mounts Open Agentic Web browser runtime inside Glasswing's right Slide-Over Drawer
+// with visible Cross-Origin TideMark Trace, SHA-256 Peer Pinning, and native confirmation dialog.
 import { App } from "./script.js";
 import { ChatFollow } from "./chat-follow.js";
 
 export class AssistantMount {
   static GREETING =
-    "Ask which coastal NSW spot has the best light, tide, and wind tomorrow — I check live conditions on TideMark after you approve, and can log verified eBird-ready sightings.";
+    "Use the Dawn Planner on the page or ask here — I rank Sydney distances locally (zero PII sent out), check live light, tide & wind on TideMark after your approval, and render a code-verified Field Brief card directly on Glasswing.";
 
   static DIALOGS = {
     seal_field_log: {
@@ -48,7 +48,6 @@ export class AssistantMount {
         }
       };
       syncConnectButton();
-      // Observe header badge changes so top-right "Connect AI" button updates live when visitor saves a key!
       const appEl = document.querySelector("#agent-app");
       if (appEl && typeof MutationObserver !== "undefined") {
         new MutationObserver(syncConnectButton).observe(appEl, { childList: true, subtree: true, characterData: true });
@@ -92,6 +91,8 @@ export class AssistantMount {
   }
 
   static async consent(info) {
+    // Ensure slide-over drawer is visible so the visitor always sees the Consent Card!
+    App.page.openDrawer(false);
     const host = info?.host || info?.origin || "tidemark-sky.vercel.app";
     App.page.logCrossOriginTrace(`Consent requested → ${host}`, "idle");
 

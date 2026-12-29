@@ -5,7 +5,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { SPECIES_PLATES, buildOutingBrief, buildPeerSkySummary, exportSightingsToEBirdCsv } from "../js/species-catalog.js";
-import { App } from "../script.js";
+import { rankSpeciesBySuburb } from "../js/suburbs.js";
+import { PINNED_TIDEMARK_SHA256 } from "../js/peer-integrity.js";
+import { App, verifyDecisionAgainstRules } from "../script.js";
 import { ActionRegistry } from "../runtime/actions.js";
 import { registerActions as regSite } from "../site-actions.js";
 import { registerActions as regBridge } from "../bridge/bridge-actions.js";
@@ -22,6 +24,23 @@ test("all 7 NSW bird plates have local Gould images, valid TideMark station IDs,
     assert.ok(brief.peerRequestUnder140.length <= 140);
     assert.ok(buildPeerSkySummary(sp, "2026-12-30").length <= 140);
   }
+});
+
+test("zero-PII local suburb ranking and deterministic code-guard verdict verification work cleanly", () => {
+  assert.match(PINNED_TIDEMARK_SHA256, /^[0-9a-f]{64}$/);
+  const ranked = rankSpeciesBySuburb("Wolli Creek", SPECIES_PLATES);
+  assert.equal(ranked.suburb?.name, "Wolli Creek");
+  assert.equal(ranked.ranked.length, 7);
+  assert.ok(ranked.ranked[0].distanceKm < 15);
+
+  const kingfisher = SPECIES_PLATES.find((s) => s.id === "azure-kingfisher");
+  const over = verifyDecisionAgainstRules(kingfisher, { windKmh: 24, proposedVerdict: "go" });
+  assert.equal(over.verdict, "caution");
+  assert.equal(over.adjustedByCode, true);
+
+  const calm = verifyDecisionAgainstRules(kingfisher, { windKmh: 9, proposedVerdict: "go" });
+  assert.equal(calm.verdict, "go");
+  assert.equal(calm.adjustedByCode, false);
 });
 
 test("manifest, site actions, bridge, TideMark peer policy, and SHA-256 field log confirmation align", async () => {
@@ -47,6 +66,20 @@ test("manifest, site actions, bridge, TideMark peer policy, and SHA-256 field lo
 
   const st = App.page.getState();
   assert.ok(st.peerSkySummary.length <= 140);
+
+  const briefRes = App.page.renderDecisionBrief({
+    speciesId: "plumed-egret",
+    suburb: "Wolli Creek",
+    goldenHour: "05:30–06:24",
+    tideSummary: "0.7 m · Ebbing",
+    windKmh: 6.5,
+    cloudPct: 20,
+    proposedVerdict: "go",
+    headline: "Calm dawn window at Homebush Mangroves.",
+  });
+  assert.equal(briefRes.ok, true);
+  assert.equal(briefRes.verifiedVerdict, "go");
+  assert.ok(briefRes.localDistanceKm > 8 && briefRes.localDistanceKm < 15);
 
   const dlg = AssistantMount.dialogContent({
     action: "seal_field_log",
