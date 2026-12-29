@@ -59,9 +59,9 @@ class GlasswingPage {
       responses: this.responses,
     });
     this.exports = generateExports(this.docProfile);
-    this.previewMode = "before";
-    this.focusedPin = "01";
-    this.activeTab = "preview";
+    this.previewMode = "after"; // Full-screen popup opens straight into Optimized HTML!
+    this.focusedPin = null;
+    this.activeTab = "issues";
     this.activeExport = "llmsTxt";
     this.selectedModelId = this.models[0].id;
     this.selectedTaskId = this.tasks[1].id;
@@ -93,19 +93,21 @@ class GlasswingPage {
       if (raw) await this.scanLiveUrl(raw);
     });
 
-    document.querySelectorAll(".seg-btn").forEach((b) => {
+    document.querySelectorAll(".tab-link").forEach((b) => {
       b.addEventListener("click", () => this.switchTab(b.dataset.tab));
     });
 
-    document.querySelector("#pill-models")?.addEventListener("click", () => this.switchTab("matrix"));
-
-    document.querySelector("#btn-toggle-fix")?.addEventListener("click", () => {
-      this.setPreviewMode(this.previewMode === "after" ? "before" : "after");
-      if (this.activeTab !== "preview") this.switchTab("preview");
+    // Primary Action: Open Full-Screen Optimized Webpage Preview
+    document.querySelector("#btn-open-preview")?.addEventListener("click", () => {
+      this.openFullPreview("after", null);
     });
 
-    document.querySelector("#btn-mode-before")?.addEventListener("click", () => this.setPreviewMode("before"));
+    document.querySelector("#btn-close-preview")?.addEventListener("click", () => {
+      document.querySelector("#preview-dialog")?.close();
+    });
+
     document.querySelector("#btn-mode-after")?.addEventListener("click", () => this.setPreviewMode("after"));
+    document.querySelector("#btn-mode-before")?.addEventListener("click", () => this.setPreviewMode("before"));
 
     const openExport = () => {
       this.renderExports();
@@ -113,7 +115,7 @@ class GlasswingPage {
       if (dlg && typeof dlg.showModal === "function") dlg.showModal();
     };
     document.querySelector("#btn-open-export")?.addEventListener("click", openExport);
-    document.querySelector("#btn-open-export-2")?.addEventListener("click", openExport);
+    document.querySelector("#btn-preview-export")?.addEventListener("click", openExport);
     document.querySelector("#btn-close-export")?.addEventListener("click", () => {
       document.querySelector("#export-dialog")?.close();
     });
@@ -143,7 +145,7 @@ class GlasswingPage {
 
     document.querySelector("#btn-run-live")?.addEventListener("click", () => this.triggerLiveRun());
 
-    document.querySelector("#btn-verify-peer")?.addEventListener("click", () => {
+    document.querySelector("#btn-ask-peer")?.addEventListener("click", () => {
       const summary = this.buildPeerProbeSummary();
       const prompt = `Ask CodeJudge across origins to verify this code against our doc spec: ${summary}`;
       const inp = document.querySelector("#ns-input");
@@ -155,19 +157,32 @@ class GlasswingPage {
       document.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth" });
     });
 
-    document.querySelectorAll("#prompt-bar .pill-btn").forEach((b) => {
-      b.addEventListener("click", () => {
-        const text = b.dataset.prompt || "";
-        const inp = document.querySelector("#ns-input");
-        if (inp) {
-          inp.value = text;
-          inp.dispatchEvent(new Event("input", { bubbles: true }));
-          inp.focus();
-        }
-      });
-    });
-
     this.renderAll();
+  }
+
+  openFullPreview(mode = "after", pin = null) {
+    this.previewMode = mode;
+    this.focusedPin = pin;
+    document.querySelector("#btn-mode-after")?.classList.toggle("active", mode === "after");
+    document.querySelector("#btn-mode-before")?.classList.toggle("active", mode === "before");
+    this.renderIframe();
+
+    const dlg = document.querySelector("#preview-dialog");
+    if (dlg && !dlg.open && typeof dlg.showModal === "function") {
+      dlg.showModal();
+    }
+    if (pin) {
+      const frame = document.querySelector("#doc-iframe");
+      frame?.addEventListener(
+        "load",
+        () => {
+          try {
+            frame.contentDocument?.querySelector(`[data-dl-pin="${pin}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+          } catch {}
+        },
+        { once: true }
+      );
+    }
   }
 
   async scanLiveUrl(rawUrl) {
@@ -205,18 +220,14 @@ class GlasswingPage {
             this.models.map((m) => [
               m.id,
               Object.fromEntries(
-                this.tasks.map((t) => [t.id, `# Real page loaded from ${data.domain}.\n# Click "Run with your own key" above to benchmark ${m.shortName} live.`])
+                this.tasks.map((t) => [t.id, `# Real page loaded from ${data.domain}.\n# Click "Run with your own key" to benchmark ${m.shortName} live.`])
               ),
             ])
           );
-      this.previewMode = "before";
-      this.focusedPin = "01";
       this.version += 1;
       this.recompute();
       this.renderAll();
-      this.switchTab("preview");
-      const issues = this.signals.total - this.signals.passedCount;
-      this.setFeedback(`Checked ${data.domain} — ${issues === 0 ? "all 4 checks passed" : `${issues} issue${issues > 1 ? "s" : ""} found`}.`);
+      this.setFeedback(`Ready — click "Open Live Preview" to browse ${data.domain} with fixes applied.`);
     } catch (err) {
       const matched = DOC_SNAPSHOT_LIST.find((s) => rawUrl.toLowerCase().includes(s.domain) || rawUrl.toLowerCase().includes(s.id));
       if (matched) {
@@ -238,8 +249,6 @@ class GlasswingPage {
     this.docProfile = structuredClone(snap);
     this.tasks = buildDocTasks(this.docProfile);
     this.responses = structuredClone(snap.responses);
-    this.previewMode = "before";
-    this.focusedPin = "01";
     this.version += 1;
     const inp = document.querySelector("#url-input");
     if (inp) inp.value = snap.url;
@@ -274,7 +283,7 @@ class GlasswingPage {
       return;
     }
     if (!key) {
-      if (prog) prog.textContent = "Paste your Otari (otk_…) or OpenRouter (sk-or-…) key first.";
+      if (prog) prog.textContent = "Paste your Otari or OpenRouter key first.";
       return;
     }
 
@@ -287,7 +296,7 @@ class GlasswingPage {
         models: activeModels,
         tasks: this.tasks,
         onProgress: (d, tot, nm) => {
-          if (prog) prog.textContent = `${d}/${tot} done (${nm})`;
+          if (prog) prog.textContent = `${d}/${tot} (${nm})`;
         },
       });
       this.responses = { ...this.responses, ...responses };
@@ -295,12 +304,11 @@ class GlasswingPage {
       this.version += 1;
       this.recompute();
       this.renderAll();
-      const summary = errors.length ? `Done with ${errors.length} error(s): ${errors[0]}` : `Live test finished via ${new URL(baseUrl).host}.`;
-      if (prog) prog.textContent = summary;
+      if (prog) prog.textContent = errors.length ? `Done (${errors.length} error): ${errors[0]}` : `Done via ${new URL(baseUrl).host}.`;
     } catch (err) {
       if (prog) prog.textContent = err.message;
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = "Run Test"; }
+      if (btn) { btn.disabled = false; btn.textContent = "Run"; }
     }
   }
 
@@ -394,37 +402,15 @@ class GlasswingPage {
 
   setPreviewMode(mode) {
     this.previewMode = mode;
-    document.querySelector("#btn-mode-before")?.classList.toggle("active", mode === "before");
     document.querySelector("#btn-mode-after")?.classList.toggle("active", mode === "after");
-    this.renderVerdictPills();
+    document.querySelector("#btn-mode-before")?.classList.toggle("active", mode === "before");
     this.renderIframe();
-    this.renderPins();
-  }
-
-  focusPin(num) {
-    this.focusedPin = num;
-    this.renderPins();
-    this.renderIframe();
-    // Scroll target into view after iframe loads
-    const frame = document.querySelector("#doc-iframe");
-    if (frame) {
-      frame.addEventListener(
-        "load",
-        () => {
-          try {
-            const target = frame.contentDocument?.querySelector(`[data-dl-pin="${num}"]`);
-            target?.scrollIntoView({ behavior: "smooth", block: "center" });
-          } catch {}
-        },
-        { once: true }
-      );
-    }
   }
 
   switchTab(tabId) {
     this.activeTab = tabId;
     if (typeof document === "undefined") return;
-    document.querySelectorAll(".seg-btn").forEach((b) => {
+    document.querySelectorAll(".tab-link").forEach((b) => {
       const act = b.dataset.tab === tabId;
       b.classList.toggle("active", act);
       b.setAttribute("aria-selected", String(act));
@@ -464,7 +450,7 @@ class GlasswingPage {
       for (const s of DOC_SNAPSHOT_LIST) {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = `sample-pill${this.snapshotId === s.id ? " active" : ""}`;
+        b.className = `example-btn${this.snapshotId === s.id ? " active" : ""}`;
         b.textContent = s.label;
         b.addEventListener("click", () => {
           this.loadSnapshot(s.id);
@@ -474,8 +460,7 @@ class GlasswingPage {
       }
     }
 
-    this.renderVerdictPills();
-    this.renderIframe();
+    this.renderSummary();
     this.renderPins();
     this.renderExports();
     this.renderMatrix();
@@ -484,37 +469,24 @@ class GlasswingPage {
     this.renderReceipts();
   }
 
-  renderVerdictPills() {
-    const isAfter = this.previewMode === "after";
-    const remaining = isAfter ? 0 : this.signals.items.filter((i) => !i.passed).length;
+  renderSummary() {
+    const titleEl = document.querySelector("#doc-title");
+    if (titleEl) titleEl.textContent = this.docProfile.projectName || this.docProfile.domain;
+    const subEl = document.querySelector("#doc-url-sub");
+    if (subEl) subEl.textContent = (this.docProfile.url || this.docProfile.domain || "").replace(/^https?:\/\//, "");
 
+    const remaining = this.signals.items.filter((i) => !i.passed).length;
     const pillIssues = document.querySelector("#pill-issues");
     if (pillIssues) {
-      pillIssues.textContent = remaining === 0 ? "✓ All 4 checks passed" : `${remaining} issue${remaining > 1 ? "s" : ""} on page`;
-      pillIssues.className = `status-pill ${remaining === 0 ? "is-good" : "is-bad"}`;
+      pillIssues.textContent = remaining === 0 ? "All clear" : `${remaining} issue${remaining > 1 ? "s" : ""}`;
+      pillIssues.className = `pill ${remaining === 0 ? "is-good" : "is-bad"}`;
     }
 
     const totalM = this.matrix.rows.length;
     const driftedM = this.matrix.rows.filter((r) => r.driftFreePct < 100 || r.apiPct < 50).length;
     const pillModels = document.querySelector("#pill-models");
     if (pillModels) {
-      pillModels.textContent =
-        driftedM === 0
-          ? `All ${totalM} AIs wrote current code`
-          : `${driftedM} of ${totalM} AIs wrote old code →`;
-    }
-
-    const fixBtn = document.querySelector("#btn-toggle-fix");
-    if (fixBtn) {
-      fixBtn.textContent = isAfter ? "✓ Viewing Fix" : "Preview Fix";
-      fixBtn.classList.toggle("is-fixed", isAfter);
-    }
-
-    const cap = document.querySelector("#run-mode-caption");
-    if (cap) {
-      cap.textContent = this.isLiveRun
-        ? "Live BYOK results · click any model to inspect its generated code."
-        : "Built-in test snapshot · click any model to inspect its generated code.";
+      pillModels.textContent = driftedM === 0 ? `${totalM}/${totalM} AIs current` : `${driftedM}/${totalM} AIs used old code`;
     }
   }
 
@@ -534,23 +506,21 @@ class GlasswingPage {
     const list = document.querySelector("#pins-list");
     if (!list) return;
     list.replaceChildren();
-    const isAfter = this.previewMode === "after";
 
     for (const item of this.signals.items) {
-      const ok = isAfter || item.passed;
+      const ok = item.passed;
       const n = String(Number(item.num));
-      const card = document.createElement("div");
-      card.className = `issue-card ${ok ? "pass" : "fail"}${this.focusedPin === item.num ? " is-active" : ""}`;
-      card.innerHTML = `
-        <span class="issue-badge">${ok ? "✓" : n}</span>
+      const row = document.createElement("div");
+      row.className = `issue-row ${ok ? "pass" : "fail"}`;
+      row.innerHTML = `
+        <span class="num-dot">${ok ? "✓" : n}</span>
         <div>
-          <div class="issue-title">${escapeHtml(item.title)}</div>
-          <div class="issue-sub">${escapeHtml(ok ? "Fixed in preview" : item.issue)}</div>
-          <div class="issue-fix">${escapeHtml(ok ? "Included in your 3 export files." : item.fix)}</div>
+          <div class="row-title">${escapeHtml(item.title)}</div>
+          <div class="row-sub">${escapeHtml(item.issue)}</div>
         </div>
-        <span class="issue-check">${ok ? "Fixed" : "Fix"}</span>`;
-      card.addEventListener("click", () => this.focusPin(item.num));
-      list.append(card);
+        <span class="row-go">Preview →</span>`;
+      row.addEventListener("click", () => this.openFullPreview("after", item.num));
+      list.append(row);
     }
   }
 
@@ -575,10 +545,10 @@ class GlasswingPage {
       const installGood = r.installPct >= 50;
       const citedGood = r.citedPct > 0;
       tr.innerHTML = `
-        <td><span class="m-name">${escapeHtml(r.shortName)}</span><span class="m-fam">${escapeHtml(r.family)}</span></td>
-        <td><span class="${codeGood ? "badge-ok" : "badge-bad"}">${codeGood ? "✓ Up to date" : "✕ Used old API"}</span></td>
-        <td>${installGood ? `<span class="badge-ok">✓ Included</span>` : `<span class="badge-dim">– Missing</span>`}</td>
-        <td>${citedGood ? `<span class="badge-ok">✓ Yes</span>` : `<span class="badge-dim">– No</span>`}</td>`;
+        <td class="m-name">${escapeHtml(r.shortName)}</td>
+        <td><span class="${codeGood ? "badge-ok" : "badge-bad"}">${codeGood ? "Up to date" : "Old API"}</span></td>
+        <td>${installGood ? `<span class="badge-ok">Included</span>` : `<span class="badge-dim">Missing</span>`}</td>
+        <td>${citedGood ? `<span class="badge-ok">Yes</span>` : `<span class="badge-dim">No</span>`}</td>`;
       tr.addEventListener("click", () => {
         this.selectedModelId = r.modelId;
         this.renderMatrix();
