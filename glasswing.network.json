@@ -1,12 +1,12 @@
 {
   "metadata": {
-    "description": "Small-group Sydney & NSW coastal birding photo walks illustrated with 19th-century John & Elizabeth Gould plates. Grounds walk pricing, small-group availability, and ecology locally, checks live NOAA golden hour, harmonic tide, and Open-Meteo wind via TideMark on a second origin after a Consent Card, and seals demo SHA-256 dawn walk passes.",
+    "description": "Coastal NSW birding & citizen-science field journal illustrated with 19th-century John & Elizabeth Gould plates. Grounds species ecology, wind/tide thresholds, and wildlife ethics locally, checks live NOAA golden hour, harmonic tide, and Open-Meteo wind via TideMark on a second origin after a Consent Card, and seals verifiable eBird-exportable SHA-256 sightings.",
     "sample_queries": [
-      "Which guided dawn walk tomorrow has calm wind under A$120? Check live golden hour, tide, and wind with TideMark.",
-      "Which birds in Glasswing prefer sheltered wetlands or low ebbing tides, and how many spots are left?",
-      "Open Plate II (Azure Kingfisher) and summarize its walk price, lens guide, and wind threshold.",
-      "Reserve a demo dawn walk pass for 2 guests to photograph the Plumed Egret tomorrow.",
-      "Can you charge my credit card online or book a national park parking permit?"
+      "Which NSW coastal birding spot has the calmest wind and best tide tomorrow dawn? Check live conditions on TideMark.",
+      "Which birds in Glasswing prefer sheltered wetlands or low ebbing tides?",
+      "Open Plate II (Azure Kingfisher) and summarize its lens guide, wind limit, and ethics.",
+      "Log a verified sighting of 2 Plumed Egrets foraging on low dawn flats at Homebush Mangroves.",
+      "Can you upload my checklist directly to eBird or send me an SMS weather alert?"
     ]
   },
   "llm_config": {

@@ -5,13 +5,13 @@ import { ChatFollow } from "./chat-follow.js";
 
 export class AssistantMount {
   static GREETING =
-    "Ask which guided NSW bird walk fits tomorrow's light, tide, and wind — I check live conditions on TideMark after you approve, and can reserve a spot for you (pay on arrival).";
+    "Ask which coastal NSW spot has the best light, tide, and wind tomorrow — I check live conditions on TideMark after you approve, and can log verified eBird-ready sightings.";
 
   static DIALOGS = {
     seal_field_log: {
-      title: "Reserve this guided walk?",
-      sentence: "Nothing is charged online — you pay on arrival (simulated booking kept in this session).",
-      confirm: "Reserve spot",
+      title: "Record this verified field sighting?",
+      sentence: "This saves a timestamped SHA-256 citizen-science sighting entry to your journal (exportable as eBird CSV).",
+      confirm: "Save sighting",
       decline: "Cancel",
     },
   };
@@ -131,6 +131,7 @@ export class AssistantMount {
         Species: `${check.species.commonName} (${check.species.scientificName})`,
         Site: check.species.siteName,
         Entry: check.observationType,
+        Count: String(check.count),
         Date: check.isoDate,
         Note: check.note,
         Version: `v${check.expectedVersion}`,

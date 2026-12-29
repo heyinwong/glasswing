@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { SPECIES_PLATES, buildOutingBrief, buildPeerSkySummary } from "../js/species-catalog.js";
+import { SPECIES_PLATES, buildOutingBrief, buildPeerSkySummary, exportSightingsToEBirdCsv } from "../js/species-catalog.js";
 import { App } from "../script.js";
 import { ActionRegistry } from "../runtime/actions.js";
 import { registerActions as regSite } from "../site-actions.js";
@@ -63,10 +63,14 @@ test("manifest, site actions, bridge, TideMark peer policy, and SHA-256 field lo
 
   const sealed = await App.page.sealFieldLog({
     speciesId: "plumed-egret",
-    observationType: "planned-walk",
+    observationType: "field-sighting",
+    count: 2,
     note: "Low dawn tide along Badu boardwalk",
     expectedVersion: st.version,
   });
   assert.equal(sealed.ok, true);
   assert.match(sealed.log.sha256, /^[0-9a-f]{64}$/);
+  const csv = exportSightingsToEBirdCsv([sealed.log]);
+  assert.match(csv, /^Common Name,Genus,Species,Number/);
+  assert.match(csv, /Plumed Egret,Ardea,plumifera,2/);
 });

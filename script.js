@@ -1,14 +1,15 @@
-// Glasswing page controller (Origin A — Guided Coastal NSW Birding & Photo Walks).
+// Glasswing page controller (Origin A — Coastal NSW Birding & Citizen-Science Field Journal).
 import {
   SPECIES_PLATES,
   buildFieldLogEntry,
   buildOutingBrief,
   buildPeerSkySummary,
+  exportSightingsToEBirdCsv,
   findSpecies,
 } from "./js/species-catalog.js";
 import { fetchSpeciesDawnSnapshot } from "./js/live-sky-preview.js";
 
-const ALLOWED_OBS_TYPES = ["planned-walk", "field-sighting"];
+const ALLOWED_OBS_TYPES = ["field-sighting", "planned-walk"];
 
 function escapeHtml(s) {
   return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -40,16 +41,14 @@ class GlasswingPage {
       netEl.textContent = new URL("glasswing", window.location.href).href;
     }
 
-    // Top-right Login-style Connect AI button
     document.querySelector("#btn-connect-ai")?.addEventListener("click", () => {
       this.openAiSettings();
     });
 
-    // Direct Hero Spotlight Ask Bar
     document.querySelector("#hero-ask-form")?.addEventListener("submit", (e) => {
       e.preventDefault();
       const q = document.querySelector("#hero-ask-input")?.value?.trim();
-      const prompt = q || `Which guided birding walk has the calmest wind tomorrow (${this.targetDate})? Check live sun, tide & wind via TideMark.`;
+      const prompt = q || `Which NSW coastal birding spot has the calmest wind and best tide tomorrow (${this.targetDate})? Check TideMark across origins.`;
       this.submitOrPromptConcierge(prompt);
     });
 
@@ -80,39 +79,54 @@ class GlasswingPage {
     document.querySelector("#btn-sheet-tidemark")?.addEventListener("click", () => {
       document.querySelector("#plate-dialog")?.close();
       const sp = this.activeSpecies;
-      const prompt = `Check live golden hour, tide & wind on TideMark for ${sp.commonName} (${sp.siteName}) on ${this.targetDate}, and tell me if tomorrow's A$${sp.walkPriceAud} dawn walk is a Go.`;
+      const prompt = `Check live golden hour, tide & wind on TideMark for ${sp.commonName} (${sp.siteName}) on ${this.targetDate}, and tell me if tomorrow dawn is worth the trip.`;
       this.submitOrPromptConcierge(prompt);
     });
 
-    document.querySelector("#btn-toggle-reserve")?.addEventListener("click", () => {
-      const form = document.querySelector("#demo-book-form");
+    document.querySelector("#btn-toggle-sighting")?.addEventListener("click", () => {
+      const form = document.querySelector("#sighting-form");
       if (form) {
         form.hidden = !form.hidden;
-        if (!form.hidden) document.querySelector("#book-name")?.focus();
+        if (!form.hidden) document.querySelector("#sight-note")?.focus();
       }
     });
 
-    document.querySelector("#book-guests")?.addEventListener("change", () => this.updateDemoTotal());
-
-    document.querySelector("#demo-book-form")?.addEventListener("submit", async (e) => {
+    document.querySelector("#sighting-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const name = document.querySelector("#book-name")?.value?.trim();
-      const guests = Number(document.querySelector("#book-guests")?.value || 1);
-      if (!name) return;
+      const note = document.querySelector("#sight-note")?.value?.trim();
+      const count = Number(document.querySelector("#sight-count")?.value || 1);
+      if (!note) return;
       const res = await this.sealFieldLog({
         speciesId: this.activeSpecies.id,
-        observationType: "planned-walk",
-        guests,
-        note: `${name} (${guests} guest${guests > 1 ? "s" : ""})`,
+        observationType: "field-sighting",
+        count,
+        note,
         expectedVersion: this.version,
       });
       const out = document.querySelector("#sheet-book-result");
       if (out && res.ok) {
         out.hidden = false;
-        out.textContent = `Booking confirmed · Ref ${res.log.logId} · A$${res.log.totalAud} pay on arrival.`;
-        const form = document.querySelector("#demo-book-form");
-        if (form) form.hidden = true;
+        out.textContent = `Logged ${res.log.count} × ${res.log.commonName} (${res.log.logId}) — ready to export as eBird CSV below.`;
+        const form = document.querySelector("#sighting-form");
+        if (form) {
+          form.reset();
+          form.hidden = true;
+        }
       }
+    });
+
+    document.querySelector("#btn-export-ebird")?.addEventListener("click", () => {
+      if (!this.logs.length) return;
+      const csv = exportSightingsToEBirdCsv(this.logs);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `glasswing-ebird-sightings-${this.targetDate}.csv`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
     this.renderGallery();
@@ -153,13 +167,6 @@ class GlasswingPage {
     }
   }
 
-  updateDemoTotal() {
-    const guests = Number(document.querySelector("#book-guests")?.value || 1);
-    const total = (this.activeSpecies?.walkPriceAud || 95) * guests;
-    const el = document.querySelector("#book-total-note");
-    if (el) el.textContent = `Total A$${total} · Pay on arrival (simulated booking, nothing is charged).`;
-  }
-
   selectSpecies(speciesId, openModal = false) {
     const sp = findSpecies(speciesId);
     this.activeSpecies = sp;
@@ -186,21 +193,19 @@ class GlasswingPage {
     }
     set("#sheet-inscription", sp.gouldInscription);
     set("#sheet-kicker", `${sp.plateNo} · ${sp.habitatLabel}`);
-    set("#sheet-price", `A$${sp.walkPriceAud} · ${sp.walkDuration} · ${sp.spotsLeft} spots`);
     set("#sheet-title", sp.commonName);
     set("#sheet-latin", sp.scientificName);
     set("#sheet-note", sp.fieldNote);
     set("#sheet-site", `${sp.siteName} (${sp.coords})`);
     set("#sheet-tide", `${sp.preferredTide} · ${sp.preferredLight}`);
-    set("#sheet-optics", `${sp.focalGuide} · Max ${sp.maxGuests} guests`);
+    set("#sheet-optics", `${sp.focalGuide} · Wind limit ${sp.maxWindKmh} km/h`);
+    set("#sheet-ethics", `Field ethics: ${sp.ethicsNote}`);
 
-    const form = document.querySelector("#demo-book-form");
+    const form = document.querySelector("#sighting-form");
     if (form) form.hidden = true;
     const out = document.querySelector("#sheet-book-result");
     if (out) { out.hidden = true; out.textContent = ""; }
-    this.updateDemoTotal();
 
-    // Live zero-key dawn window readout inside monograph sheet
     const liveBox = document.querySelector("#sheet-live-box");
     liveBox?.classList.remove("is-caution");
     set("#sheet-live-date", `Tomorrow (${this.targetDate}) · Dawn`);
@@ -246,22 +251,24 @@ class GlasswingPage {
 
   checkSealFieldLog(args = {}) {
     const sp = findSpecies(args.speciesId);
-    const type = String(args.observationType || "planned-walk").trim();
+    const type = String(args.observationType || "field-sighting").trim();
     if (!ALLOWED_OBS_TYPES.includes(type)) {
       return { ok: false, field: "observationType", reason: `observationType must be one of: ${ALLOWED_OBS_TYPES.join(", ")}.` };
     }
     const note = String(args.note || "").trim();
     if (!note || note.length > 160) {
-      return { ok: false, field: "note", reason: "Provide a short note (1–160 chars)." };
+      return { ok: false, field: "note", reason: "Provide a field observation note (1–160 chars)." };
     }
     if (args.expectedVersion !== this.version) {
       return { ok: false, field: "expectedVersion", reason: `Stale version: expected ${this.version}, got ${args.expectedVersion}.` };
     }
+    const rawCount = Number(args.count ?? 1);
+    const count = Number.isFinite(rawCount) ? Math.min(200, Math.max(1, Math.round(rawCount))) : 1;
     return {
       ok: true,
       species: sp,
       observationType: type,
-      guests: Number(args.guests || 1),
+      count,
       note,
       isoDate: this.targetDate,
       expectedVersion: this.version,
@@ -275,7 +282,7 @@ class GlasswingPage {
       species: check.species,
       isoDate: check.isoDate,
       observationType: check.observationType,
-      guests: check.guests,
+      count: check.count,
       note: check.note,
     });
     this.logs.unshift(entry);
@@ -320,7 +327,7 @@ class GlasswingPage {
         <div class="plate-meta">
           <div class="plate-top-line">
             <span>${escapeHtml(sp.plateNo)}</span>
-            <span class="plate-price">A$${sp.walkPriceAud}</span>
+            <span>${escapeHtml(sp.habitatLabel)}</span>
           </div>
           <h3 class="plate-name">${escapeHtml(sp.commonName)}</h3>
           <p class="plate-site">${escapeHtml(sp.shortPlace)}</p>
@@ -348,8 +355,7 @@ class GlasswingPage {
     for (const l of this.logs) {
       const div = document.createElement("div");
       div.className = "log-item";
-      const price = l.totalAud ? ` · A$${l.totalAud} pay on arrival` : "";
-      div.innerHTML = `<strong>Ref ${escapeHtml(l.logId)}</strong> · ${escapeHtml(l.commonName)} (${escapeHtml(l.date)}${price}) — ${escapeHtml(l.note)}<div class="log-hash">Verified receipt: ${escapeHtml(l.sha256.slice(0, 24))}…</div>`;
+      div.innerHTML = `<strong>${escapeHtml(l.count)} × ${escapeHtml(l.commonName)}</strong> · ${escapeHtml(l.siteName)} (${escapeHtml(l.date)}) — ${escapeHtml(l.note)}<div class="log-hash">${escapeHtml(l.logId)} · SHA-256 ${escapeHtml(l.sha256.slice(0, 20))}…</div>`;
       list.append(div);
     }
   }

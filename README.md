@@ -1,21 +1,22 @@
-# Glasswing — Coastal NSW Birding Monograph
+# Glasswing — Coastal NSW Birding Field Journal
 
-**Glasswing** is a 100% static, browser-native **Open Agentic Website** (MVP Profile 0.3, Origin A) illustrated with 19th-century John & Elizabeth Gould lithographs (*The Birds of Australia*, 1840–1848, Public Domain) and paired across origins with **TideMark** (`https://tidemark-sky.vercel.app/`).
+**Glasswing** is a 100% static, browser-native **Open Agentic Website** (MVP Profile 0.3, Origin A) for real coastal NSW birding planning and citizen-science logging — **zero fake prices, zero fake bookings**. Illustrated with 19th-century John & Elizabeth Gould lithographs (*The Birds of Australia*, 1840–1848, Public Domain) and paired across origins with **TideMark** (`https://tidemark-sky.vercel.app/`).
 
 ## Dual-Origin Architecture
 ```text
 Origin A · Glasswing (https://glasswing-web.vercel.app)
-  ├── 7 Curated NSW Bird Plates (Elizabeth & John Gould, Public Domain)
-  ├── Field Monograph Sheet     (habitat, optics, wind/tide thresholds, wildlife ethics)
-  ├── 2-Agent Network           (field_naturalist + outing_planner)
-  └── SHA-256 Field Log         (Web Crypto seal behind confirmation + expectedVersion)
+  ├── 7 Curated NSW Bird Plates  (Elizabeth & John Gould, Public Domain)
+  ├── Live Dawn Window Verdict   (NOAA solar golden hour + live Open-Meteo wind vs species limits)
+  ├── 2-Agent Network            (field_naturalist + outing_planner)
+  ├── Verified Sighting Journal  (Web Crypto SHA-256 seal behind confirmation + expectedVersion)
+  └── 1-Click eBird CSV Export   (official 19-column Cornell Lab eBird Record Format)
             │
             │  Browser Consent Card (<140 chars: stationId, coords, date)
             ▼
 Origin B · TideMark (https://tidemark-sky.vercel.app/tidemark)
-  ├── In-browser NOAA Solar Arc (sunrise, sunset, civil twilight, golden hour)
-  ├── Harmonic Tide Model       (M2/S2/K1 tidal extrema & dawn mudflat exposure)
-  └── Live Open-Meteo Forecast  (real-time cloud cover %, wind km/h, temperature)
+  ├── In-browser NOAA Solar Arc  (sunrise, sunset, civil twilight, golden hour)
+  ├── Harmonic Tide Model        (M2/S2/K1 tidal extrema & dawn mudflat exposure)
+  └── Live Open-Meteo Forecast   (real-time cloud cover %, wind km/h, temperature)
 ```
 
 ## Attribution & License

@@ -1,4 +1,4 @@
-// Curated NSW Coastal Birding & Guided Dawn Photo Walks (Glasswing — Origin A).
+// Curated NSW Coastal & Woodland Birds Field Monograph (Glasswing — Origin A).
 // Plates: Elizabeth Gould (1804–1841) & H. C. Richter for John Gould's "The Birds of Australia" (1840–1848), Public Domain via Wikimedia Commons.
 
 export const SPECIES_PLATES = [
@@ -16,11 +16,9 @@ export const SPECIES_PLATES = [
     stationId: "bicentennial-mangroves",
     shortPlace: "Homebush Mangroves",
     siteName: "Homebush Mangroves, Parramatta River",
+    lat: -33.8428,
+    lon: 151.0778,
     coords: "33.84° S, 151.08° E",
-    walkPriceAud: 95,
-    walkDuration: "2.5h dawn walk",
-    maxGuests: 4,
-    spotsLeft: 3,
     preferredLight: "Dawn golden hour or soft cloud",
     preferredTide: "Low ebbing tide (exposed flats)",
     maxWindKmh: 20,
@@ -42,11 +40,9 @@ export const SPECIES_PLATES = [
     stationId: "narrabeen-lagoon",
     shortPlace: "Narrabeen Lagoon",
     siteName: "Narrabeen Lagoon, Northern Beaches",
+    lat: -33.7145,
+    lon: 151.2912,
     coords: "33.71° S, 151.29° E",
-    walkPriceAud: 110,
-    walkDuration: "2.5h dawn walk",
-    maxGuests: 4,
-    spotsLeft: 2,
     preferredLight: "Early warm side-light",
     preferredTide: "Calm slack or gently ebbing water",
     maxWindKmh: 16,
@@ -68,11 +64,9 @@ export const SPECIES_PLATES = [
     stationId: "royal-national-park",
     shortPlace: "Royal National Park",
     siteName: "Wattamolla & Bundeena, Royal National Park",
+    lat: -34.1375,
+    lon: 151.1165,
     coords: "34.14° S, 151.12° E",
-    walkPriceAud: 90,
-    walkDuration: "2h morning walk",
-    maxGuests: 6,
-    spotsLeft: 4,
     preferredLight: "Soft morning sun or light cloud",
     preferredTide: "Any tide (sheltered coastal scrub)",
     maxWindKmh: 18,
@@ -94,11 +88,9 @@ export const SPECIES_PLATES = [
     stationId: "kurnell-headland",
     shortPlace: "Kurnell Headland",
     siteName: "Kurnell Headland, Botany Bay",
+    lat: -34.0022,
+    lon: 151.2248,
     coords: "34.00° S, 151.22° E",
-    walkPriceAud: 135,
-    walkDuration: "3h headland watch",
-    maxGuests: 4,
-    spotsLeft: 2,
     preferredLight: "Clear dawn or late golden hour",
     preferredTide: "Rising tide over reef shelves",
     maxWindKmh: 28,
@@ -120,11 +112,9 @@ export const SPECIES_PLATES = [
     stationId: "fort-denison",
     shortPlace: "Sydney Harbour",
     siteName: "Sydney Harbour & Headlands",
+    lat: -33.8554,
+    lon: 151.2256,
     coords: "33.86° S, 151.23° E",
-    walkPriceAud: 145,
-    walkDuration: "3h harbour dawn",
-    maxGuests: 4,
-    spotsLeft: 3,
     preferredLight: "Crisp morning sun on sandstone cliffs",
     preferredTide: "Early flood or slack high water",
     maxWindKmh: 30,
@@ -146,11 +136,9 @@ export const SPECIES_PLATES = [
     stationId: "royal-national-park",
     shortPlace: "Bundeena Gully",
     siteName: "Bundeena Gum Gully, Royal National Park",
+    lat: -34.1375,
+    lon: 151.1165,
     coords: "34.14° S, 151.12° E",
-    walkPriceAud: 85,
-    walkDuration: "2h dawn chorus",
-    maxGuests: 6,
-    spotsLeft: 5,
     preferredLight: "Civil dawn chorus & first sun",
     preferredTide: "Any tide",
     maxWindKmh: 22,
@@ -172,11 +160,9 @@ export const SPECIES_PLATES = [
     stationId: "jervis-bay",
     shortPlace: "Jervis Bay",
     siteName: "Jervis Bay Sandbars, NSW South Coast",
+    lat: -35.0622,
+    lon: 150.7418,
     coords: "35.06° S, 150.74° E",
-    walkPriceAud: 125,
-    walkDuration: "3h dusk shoot",
-    maxGuests: 4,
-    spotsLeft: 3,
     preferredLight: "Dusk golden hour back-lit spray",
     preferredTide: "Low to mid tide on bay sandspits",
     maxWindKmh: 24,
@@ -218,12 +204,10 @@ export function buildOutingBrief({ species, isoDate }) {
     scientificName: species.scientificName,
     stationId: species.stationId,
     siteName: species.siteName,
+    lat: species.lat,
+    lon: species.lon,
     coords: species.coords,
     isoDate,
-    walkPriceAud: species.walkPriceAud,
-    walkDuration: species.walkDuration,
-    maxGuests: species.maxGuests,
-    spotsLeft: species.spotsLeft,
     preferredLight: species.preferredLight,
     preferredTide: species.preferredTide,
     maxWindKmh: species.maxWindKmh,
@@ -239,20 +223,20 @@ export async function sha256Hex(text) {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function buildFieldLogEntry({ species, isoDate, observationType, note, guests = 1 }) {
-  const guestCount = Math.max(1, Math.min(species.maxGuests || 6, Number(guests) || 1));
-  const totalAud = observationType === "planned-walk" ? species.walkPriceAud * guestCount : 0;
+export async function buildFieldLogEntry({ species, isoDate, observationType = "field-sighting", count = 1, note = "" }) {
+  const individualCount = Math.max(1, Math.min(200, Number(count) || 1));
   const payload = {
-    schema: "glasswing/field-pass/v1",
+    schema: "glasswing/ebird-sighting/v1",
     speciesId: species.id,
     commonName: species.commonName,
     scientificName: species.scientificName,
     siteName: species.siteName,
     stationId: species.stationId,
+    lat: species.lat,
+    lon: species.lon,
     date: isoDate,
     observationType,
-    guests: guestCount,
-    totalAud,
+    count: individualCount,
     note: String(note || "").trim().slice(0, 160),
     sealedAt: new Date().toISOString(),
   };
@@ -262,4 +246,68 @@ export async function buildFieldLogEntry({ species, isoDate, observationType, no
     ...payload,
     sha256,
   };
+}
+
+function csvEsc(v) {
+  const s = String(v ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/**
+ * Generates an official eBird Record Format (19-column) CSV importable at ebird.org/import.
+ */
+export function exportSightingsToEBirdCsv(logs) {
+  const header = [
+    "Common Name",
+    "Genus",
+    "Species",
+    "Number",
+    "Species Comments",
+    "Location Name",
+    "Latitude",
+    "Longitude",
+    "Date",
+    "Start Time",
+    "State/Province",
+    "Country Code",
+    "Protocol",
+    "Number of Observers",
+    "Duration",
+    "All observations reported?",
+    "Effort Distance Miles",
+    "Effort Area Acres",
+    "Submission Comments",
+  ];
+  const rows = [header.join(",")];
+  for (const log of logs || []) {
+    const [genus = "", sp = ""] = String(log.scientificName || "").split(" ");
+    const [yyyy = "", mm = "", dd = ""] = String(log.date || "").split("-");
+    const ebirdDate = mm && dd && yyyy ? `${mm}/${dd}/${yyyy}` : log.date;
+    rows.push(
+      [
+        log.commonName,
+        genus,
+        sp,
+        log.count || 1,
+        log.note || "",
+        log.siteName,
+        log.lat ?? "",
+        log.lon ?? "",
+        ebirdDate,
+        "06:00",
+        "NSW",
+        "AU",
+        "Incidental",
+        1,
+        "",
+        "N",
+        "",
+        "",
+        `Logged via Glasswing (${log.logId}, SHA-256 ${String(log.sha256 || "").slice(0, 16)})`,
+      ]
+        .map(csvEsc)
+        .join(",")
+    );
+  }
+  return rows.join("\n") + "\n";
 }
