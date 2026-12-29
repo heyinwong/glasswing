@@ -6,6 +6,7 @@ import {
   buildPeerSkySummary,
   findSpecies,
 } from "./js/species-catalog.js";
+import { fetchSpeciesDawnSnapshot } from "./js/live-sky-preview.js";
 
 const ALLOWED_OBS_TYPES = ["planned-walk", "field-sighting"];
 
@@ -119,9 +120,29 @@ class GlasswingPage {
     set("#sheet-site", `${sp.siteName} (${sp.coords})`);
     set("#sheet-light", sp.preferredLight);
     set("#sheet-tide", sp.preferredTide);
-    set("#sheet-wind", `Under ${sp.maxWindKmh} km/h preferred`);
     set("#sheet-optics", sp.focalGuide);
     set("#sheet-ethics", `Field ethics: ${sp.ethicsNote}`);
+
+    // Live zero-key dawn window readout inside monograph sheet
+    const liveBox = document.querySelector("#sheet-live-box");
+    liveBox?.classList.remove("is-caution");
+    set("#sheet-live-date", `Tomorrow (${this.targetDate}) · Dawn window`);
+    set("#sheet-live-verdict", "Checking live sky…");
+    set("#sheet-live-stats", "Loading golden hour, wind & cloud cover…");
+
+    const openedId = sp.id;
+    fetchSpeciesDawnSnapshot(sp, this.targetDate).then((snap) => {
+      if (this.activeSpecies?.id !== openedId) return;
+      liveBox?.classList.toggle("is-caution", !snap.ok);
+      set("#sheet-live-verdict", snap.verdict);
+      const parts = [`Golden hour ${snap.golden}`];
+      if (snap.live && snap.windKmh != null) {
+        parts.push(`${snap.windKmh} km/h wind`);
+        if (snap.cloudPct != null) parts.push(`${snap.cloudPct}% cloud`);
+        if (snap.tempC != null) parts.push(`${snap.tempC}°C`);
+      }
+      set("#sheet-live-stats", parts.join(" · "));
+    });
 
     const dlg = document.querySelector("#plate-dialog");
     if (dlg && !dlg.open && typeof dlg.showModal === "function") {
