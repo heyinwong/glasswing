@@ -118,7 +118,7 @@ code, pre { font-family: var(--mono); }
 .hero-plate figcaption strong { color: var(--terracotta); font-weight: 600; }
 
 /* Minimalist Exhibition Grid (50% less text per card!) */
-.gallery-section { padding: 38px 0 46px; }
+.gallery-section { padding: 38px 0 46px; scroll-margin-top: 72px; }
 .plates-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; }
 
 .plate-card {
@@ -146,7 +146,7 @@ code, pre { font-family: var(--mono); }
 /* =========================================================================
    Walk Concierge — Zero-Overlap Flow + Collapsed Settings Drawer
    ========================================================================= */
-.naturalist-desk { border-top: 1px solid var(--ink); padding: 38px 0 54px; }
+.naturalist-desk { border-top: 1px solid var(--ink); padding: 38px 0 54px; scroll-margin-top: 72px; }
 .desk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
 .desk-head h2 { margin: 0; font-family: var(--display); font-size: 36px; font-weight: 400; line-height: 1; }
 .desk-lead { margin: 6px 0 0; font-size: 15px; color: var(--sage); }
