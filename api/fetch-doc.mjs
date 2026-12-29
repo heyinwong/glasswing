@@ -101,8 +101,22 @@ export default async function handler(req, res) {
       return res.status(502).json({ ok: false, reason: `Target returned HTTP ${pageRes.status}.` });
     }
 
-    const raw = pageRes.text;
-    const finalUrl = pageRes.finalUrl || parsed.href;
+    let raw = pageRes.text;
+    let finalUrl = pageRes.finalUrl || parsed.href;
+    // Follow a single public <meta http-equiv="refresh"> redirect (common on MkDocs/FastAPI legacy routes)
+    const metaRefresh = raw.match(/<meta[^>]+http-equiv=["']?refresh["']?[^>]+content=["']?\d+\s*;\s*url=([^"'>\s]+)["']?/i);
+    if (metaRefresh && raw.length < 4000) {
+      try {
+        const nextUrl = new URL(metaRefresh[1], finalUrl);
+        if (["http:", "https:"].includes(nextUrl.protocol) && !isPrivateHost(nextUrl.hostname)) {
+          const hop = await fetchCapped(nextUrl.href, 6000);
+          if (hop.ok && hop.text) {
+            raw = hop.text;
+            finalUrl = hop.finalUrl || nextUrl.href;
+          }
+        }
+      } catch {}
+    }
     const cleanHtml = sanitizeHtmlForPreview(raw);
 
     const titleMatch = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);

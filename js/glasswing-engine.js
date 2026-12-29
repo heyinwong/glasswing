@@ -79,7 +79,8 @@ export function evaluateDocSignals(docProfile) {
 // Overlay CSS injected inside the sandboxed real-HTML iframe
 const OVERLAY_STYLE = `
   <style id="dl-overlay-css">
-    .dl-box { position: relative !important; outline: 2px solid #b91c1c !important; outline-offset: 4px !important; border-radius: 3px !important; transition: outline-color .2s, background .2s !important; }
+    .dl-box { position: relative !important; overflow: visible !important; outline: 2px solid #b91c1c !important; outline-offset: 4px !important; border-radius: 3px !important; transition: outline-color .2s, background .2s !important; }
+    pre.dl-box { white-space: pre-wrap !important; overflow-wrap: anywhere !important; padding-top: 18px !important; }
     .dl-box.dl-ok { outline-color: #15803d !important; }
     .dl-box.dl-focus { background: rgba(17,17,17,0.04) !important; box-shadow: 0 0 0 6px rgba(185,28,28,0.12) !important; }
     .dl-box.dl-ok.dl-focus { box-shadow: 0 0 0 6px rgba(21,128,61,0.12) !important; }

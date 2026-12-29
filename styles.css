@@ -132,7 +132,7 @@ code, pre, textarea { font-family: var(--mono); }
 
 .export-box { margin-top: 18px; border: 1px solid var(--rule-strong); }
 .export-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--rule); background: var(--band); }
-.export-pre { margin: 0; padding: 12px 14px; font-size: 11.5px; line-height: 1.5; max-height: 220px; overflow: auto; white-space: pre; background: var(--bg); }
+.export-pre { margin: 0; padding: 12px 14px; font-size: 11.5px; line-height: 1.5; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); }
 
 /* VIEW 02: Pure-Data Matrix */
 .table-wrap { overflow-x: auto; border-bottom: 1px solid var(--rule); }
