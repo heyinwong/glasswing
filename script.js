@@ -93,14 +93,32 @@ class GlasswingPage {
       if (raw) await this.scanLiveUrl(raw);
     });
 
-    document.querySelectorAll(".tab-btn").forEach((b) => {
+    document.querySelectorAll(".seg-btn").forEach((b) => {
       b.addEventListener("click", () => this.switchTab(b.dataset.tab));
+    });
+
+    document.querySelector("#pill-models")?.addEventListener("click", () => this.switchTab("matrix"));
+
+    document.querySelector("#btn-toggle-fix")?.addEventListener("click", () => {
+      this.setPreviewMode(this.previewMode === "after" ? "before" : "after");
+      if (this.activeTab !== "preview") this.switchTab("preview");
     });
 
     document.querySelector("#btn-mode-before")?.addEventListener("click", () => this.setPreviewMode("before"));
     document.querySelector("#btn-mode-after")?.addEventListener("click", () => this.setPreviewMode("after"));
 
-    document.querySelectorAll("#export-switcher .mini-tab").forEach((b) => {
+    const openExport = () => {
+      this.renderExports();
+      const dlg = document.querySelector("#export-dialog");
+      if (dlg && typeof dlg.showModal === "function") dlg.showModal();
+    };
+    document.querySelector("#btn-open-export")?.addEventListener("click", openExport);
+    document.querySelector("#btn-open-export-2")?.addEventListener("click", openExport);
+    document.querySelector("#btn-close-export")?.addEventListener("click", () => {
+      document.querySelector("#export-dialog")?.close();
+    });
+
+    document.querySelectorAll("#export-switcher .mini-btn").forEach((b) => {
       b.addEventListener("click", () => {
         this.activeExport = b.dataset.export;
         this.renderExports();
@@ -112,22 +130,18 @@ class GlasswingPage {
         await navigator.clipboard.writeText(this.exports[this.activeExport] || "");
         const btn = document.querySelector("#btn-copy-export");
         if (btn) {
-          btn.textContent = "Copied";
+          btn.textContent = "Copied ✓";
           setTimeout(() => { btn.textContent = "Copy"; }, 1100);
         }
       } catch {}
     });
 
-    document.querySelector("#btn-run-live")?.addEventListener("click", () => this.triggerLiveRun());
-
-    document.querySelector("#btn-seal-quick")?.addEventListener("click", async () => {
-      const res = await this.sealDocReceipt({
-        projectName: this.docProfile.projectName,
-        releaseTag: this.previewMode === "after" ? "post-fix-verified" : "pre-pr-audit",
-        expectedVersion: this.version,
-      });
-      this.setFeedback(res.ok ? `Sealed ${res.receipt.receiptId}.` : `Cannot seal: ${res.reason}`);
+    document.querySelector("#btn-toggle-byok")?.addEventListener("click", () => {
+      const dr = document.querySelector("#byok-drawer");
+      if (dr) dr.hidden = !dr.hidden;
     });
+
+    document.querySelector("#btn-run-live")?.addEventListener("click", () => this.triggerLiveRun());
 
     document.querySelector("#btn-verify-peer")?.addEventListener("click", () => {
       const summary = this.buildPeerProbeSummary();
@@ -139,10 +153,9 @@ class GlasswingPage {
         inp.focus();
       }
       document.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth" });
-      this.setFeedback("Cross-origin CodeJudge verification prompt filled in Agent chat below.");
     });
 
-    document.querySelectorAll("#prompt-bar .prompt-chip").forEach((b) => {
+    document.querySelectorAll("#prompt-bar .pill-btn").forEach((b) => {
       b.addEventListener("click", () => {
         const text = b.dataset.prompt || "";
         const inp = document.querySelector("#ns-input");
@@ -159,17 +172,17 @@ class GlasswingPage {
 
   async scanLiveUrl(rawUrl) {
     const btn = document.querySelector("#btn-scan-url");
-    if (btn) { btn.disabled = true; btn.textContent = "Scanning…"; }
-    this.setFeedback(`Fetching real HTML from ${rawUrl}…`);
+    if (btn) { btn.disabled = true; btn.textContent = "Checking…"; }
+    this.setFeedback(`Loading ${rawUrl}…`);
 
     try {
       const res = await fetch(`/api/fetch-doc?url=${encodeURIComponent(rawUrl)}`);
       const ct = res.headers.get("content-type") || "";
       if (!ct.includes("application/json")) {
-        throw new Error("Live URL fetcher runs on Vercel HTTPS deployment (use snapshots locally).");
+        throw new Error("Live URL fetch runs on deployed HTTPS (use examples locally).");
       }
       const data = await res.json();
-      if (!data.ok) throw new Error(data.reason || "Could not fetch documentation page.");
+      if (!data.ok) throw new Error(data.reason || "Could not load documentation page.");
 
       const matched = DOC_SNAPSHOT_LIST.find((s) => rawUrl.toLowerCase().includes(s.domain));
       this.snapshotId = matched ? matched.id : null;
@@ -192,7 +205,7 @@ class GlasswingPage {
             this.models.map((m) => [
               m.id,
               Object.fromEntries(
-                this.tasks.map((t) => [t.id, `# Real HTML loaded from ${data.domain}.\n# Go to "03 Live Run" and add an Otari or OpenRouter key to benchmark ${m.shortName}.`])
+                this.tasks.map((t) => [t.id, `# Real page loaded from ${data.domain}.\n# Click "Run with your own key" above to benchmark ${m.shortName} live.`])
               ),
             ])
           );
@@ -202,17 +215,18 @@ class GlasswingPage {
       this.recompute();
       this.renderAll();
       this.switchTab("preview");
-      this.setFeedback(`Rendered live HTML from ${data.domain} (${this.signals.passedCount}/4 doc signals passed).`);
+      const issues = this.signals.total - this.signals.passedCount;
+      this.setFeedback(`Checked ${data.domain} — ${issues === 0 ? "all 4 checks passed" : `${issues} issue${issues > 1 ? "s" : ""} found`}.`);
     } catch (err) {
       const matched = DOC_SNAPSHOT_LIST.find((s) => rawUrl.toLowerCase().includes(s.domain) || rawUrl.toLowerCase().includes(s.id));
       if (matched) {
         this.loadSnapshot(matched.id);
-        this.setFeedback(`Loaded built-in ${matched.label} snapshot (${err.message}).`);
+        this.setFeedback(`Loaded built-in ${matched.label} example.`);
       } else {
         this.setFeedback(err.message);
       }
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = "Scan"; }
+      if (btn) { btn.disabled = false; btn.textContent = "Check"; }
     }
   }
 
@@ -254,23 +268,18 @@ class GlasswingPage {
     const prog = document.querySelector("#live-progress");
     const btn = document.querySelector("#btn-run-live");
 
-    document.querySelectorAll("[data-edit-task]").forEach((ta) => {
-      const t = this.tasks.find((x) => x.id === ta.dataset.editTask);
-      if (t && ta.value.trim()) t.prompt = ta.value.trim();
-    });
-
     const activeModels = this.models.filter((m) => m.enabled);
     if (!activeModels.length) {
       if (prog) prog.textContent = "Select at least one model.";
       return;
     }
     if (!key) {
-      if (prog) prog.textContent = "Paste your Otari (otk_...) or OpenRouter (sk-or-...) key first.";
+      if (prog) prog.textContent = "Paste your Otari (otk_…) or OpenRouter (sk-or-…) key first.";
       return;
     }
 
     if (btn) { btn.disabled = true; btn.textContent = "Running…"; }
-    if (prog) prog.textContent = `Running ${activeModels.length} × ${this.tasks.length} live calls…`;
+    if (prog) prog.textContent = `Testing ${activeModels.length} models…`;
     try {
       const { responses, errors, baseUrl } = await runLiveDocBench({
         apiKey: key,
@@ -286,14 +295,12 @@ class GlasswingPage {
       this.version += 1;
       this.recompute();
       this.renderAll();
-      this.switchTab("matrix");
-      const summary = errors.length ? `Done with ${errors.length} error(s): ${errors[0]}` : `Live benchmark complete via ${new URL(baseUrl).host}.`;
+      const summary = errors.length ? `Done with ${errors.length} error(s): ${errors[0]}` : `Live test finished via ${new URL(baseUrl).host}.`;
       if (prog) prog.textContent = summary;
-      this.setFeedback(summary);
     } catch (err) {
       if (prog) prog.textContent = err.message;
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = "Run Live Benchmark"; }
+      if (btn) { btn.disabled = false; btn.textContent = "Run Test"; }
     }
   }
 
@@ -389,6 +396,7 @@ class GlasswingPage {
     this.previewMode = mode;
     document.querySelector("#btn-mode-before")?.classList.toggle("active", mode === "before");
     document.querySelector("#btn-mode-after")?.classList.toggle("active", mode === "after");
+    this.renderVerdictPills();
     this.renderIframe();
     this.renderPins();
   }
@@ -396,26 +404,27 @@ class GlasswingPage {
   focusPin(num) {
     this.focusedPin = num;
     this.renderPins();
-    const frame = document.querySelector("#doc-iframe");
-    try {
-      const fdoc = frame?.contentDocument;
-      if (fdoc) {
-        fdoc.querySelectorAll(".dl-focus").forEach((n) => n.classList.remove("dl-focus"));
-        const target = fdoc.querySelector(`[data-dl-pin="${num}"]`);
-        if (target) {
-          target.classList.add("dl-focus");
-          target.scrollIntoView({ behavior: "smooth", block: "center" });
-          return;
-        }
-      }
-    } catch {}
     this.renderIframe();
+    // Scroll target into view after iframe loads
+    const frame = document.querySelector("#doc-iframe");
+    if (frame) {
+      frame.addEventListener(
+        "load",
+        () => {
+          try {
+            const target = frame.contentDocument?.querySelector(`[data-dl-pin="${num}"]`);
+            target?.scrollIntoView({ behavior: "smooth", block: "center" });
+          } catch {}
+        },
+        { once: true }
+      );
+    }
   }
 
   switchTab(tabId) {
     this.activeTab = tabId;
     if (typeof document === "undefined") return;
-    document.querySelectorAll(".tab-btn").forEach((b) => {
+    document.querySelectorAll(".seg-btn").forEach((b) => {
       const act = b.dataset.tab === tabId;
       b.classList.toggle("active", act);
       b.setAttribute("aria-selected", String(act));
@@ -449,18 +458,13 @@ class GlasswingPage {
 
   renderAll() {
     if (typeof document === "undefined") return;
-    const v = document.querySelector("#state-ver");
-    if (v) v.textContent = `v${this.version}`;
-    const tag = document.querySelector("#run-mode-tag");
-    if (tag) tag.textContent = this.isLiveRun ? "Live BYOK run" : "Cached snapshot";
-
     const sbar = document.querySelector("#snapshot-bar");
     if (sbar) {
       sbar.replaceChildren();
       for (const s of DOC_SNAPSHOT_LIST) {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = `sample-link${this.snapshotId === s.id ? " active" : ""}`;
+        b.className = `sample-pill${this.snapshotId === s.id ? " active" : ""}`;
         b.textContent = s.label;
         b.addEventListener("click", () => {
           this.loadSnapshot(s.id);
@@ -470,26 +474,48 @@ class GlasswingPage {
       }
     }
 
-    this.renderKpis();
+    this.renderVerdictPills();
     this.renderIframe();
     this.renderPins();
     this.renderExports();
     this.renderMatrix();
     this.renderInspector();
-    this.renderTasksAndModels();
+    this.renderModelChecklist();
     this.renderReceipts();
   }
 
-  renderKpis() {
-    const set = (sel, txt) => {
-      const el = document.querySelector(sel);
-      if (el) el.textContent = txt;
-    };
-    const docScore = this.previewMode === "after" ? 100 : this.signals.score;
-    set("#kpi-doc", `${docScore}/100`);
-    set("#kpi-api", `${this.matrix.overall.apiPct}%`);
-    set("#kpi-drift", `${this.matrix.overall.driftFreePct}%`);
-    set("#kpi-cite", `${this.matrix.overall.citedPct}%`);
+  renderVerdictPills() {
+    const isAfter = this.previewMode === "after";
+    const remaining = isAfter ? 0 : this.signals.items.filter((i) => !i.passed).length;
+
+    const pillIssues = document.querySelector("#pill-issues");
+    if (pillIssues) {
+      pillIssues.textContent = remaining === 0 ? "✓ All 4 checks passed" : `${remaining} issue${remaining > 1 ? "s" : ""} on page`;
+      pillIssues.className = `status-pill ${remaining === 0 ? "is-good" : "is-bad"}`;
+    }
+
+    const totalM = this.matrix.rows.length;
+    const driftedM = this.matrix.rows.filter((r) => r.driftFreePct < 100 || r.apiPct < 50).length;
+    const pillModels = document.querySelector("#pill-models");
+    if (pillModels) {
+      pillModels.textContent =
+        driftedM === 0
+          ? `All ${totalM} AIs wrote current code`
+          : `${driftedM} of ${totalM} AIs wrote old code →`;
+    }
+
+    const fixBtn = document.querySelector("#btn-toggle-fix");
+    if (fixBtn) {
+      fixBtn.textContent = isAfter ? "✓ Viewing Fix" : "Preview Fix";
+      fixBtn.classList.toggle("is-fixed", isAfter);
+    }
+
+    const cap = document.querySelector("#run-mode-caption");
+    if (cap) {
+      cap.textContent = this.isLiveRun
+        ? "Live BYOK results · click any model to inspect its generated code."
+        : "Built-in test snapshot · click any model to inspect its generated code.";
+    }
   }
 
   renderIframe() {
@@ -512,25 +538,26 @@ class GlasswingPage {
 
     for (const item of this.signals.items) {
       const ok = isAfter || item.passed;
-      const row = document.createElement("div");
-      row.className = `pin-row ${ok ? "pass" : "fail"}${this.focusedPin === item.num ? " is-active" : ""}`;
-      row.innerHTML = `
-        <span class="pin-num">${item.num}</span>
+      const n = String(Number(item.num));
+      const card = document.createElement("div");
+      card.className = `issue-card ${ok ? "pass" : "fail"}${this.focusedPin === item.num ? " is-active" : ""}`;
+      card.innerHTML = `
+        <span class="issue-badge">${ok ? "✓" : n}</span>
         <div>
-          <div class="pin-title">${escapeHtml(item.title)}</div>
-          <div class="pin-sub">${escapeHtml(ok ? "Ready for AI coding agents" : item.issue)}</div>
+          <div class="issue-title">${escapeHtml(item.title)}</div>
+          <div class="issue-sub">${escapeHtml(ok ? "Fixed in preview" : item.issue)}</div>
+          <div class="issue-fix">${escapeHtml(ok ? "Included in your 3 export files." : item.fix)}</div>
         </div>
-        <span class="pin-st">${ok ? "PASS" : "FIX"}</span>`;
-      row.addEventListener("click", () => this.focusPin(item.num));
-      list.append(row);
+        <span class="issue-check">${ok ? "Fixed" : "Fix"}</span>`;
+      card.addEventListener("click", () => this.focusPin(item.num));
+      list.append(card);
     }
-    this.renderKpis();
   }
 
   renderExports() {
     const pre = document.querySelector("#export-code");
     if (!pre) return;
-    document.querySelectorAll("#export-switcher .mini-tab").forEach((b) => {
+    document.querySelectorAll("#export-switcher .mini-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.export === this.activeExport);
     });
     pre.textContent = this.exports[this.activeExport] || "";
@@ -540,17 +567,18 @@ class GlasswingPage {
     const body = document.querySelector("#matrix-body");
     if (!body) return;
     body.replaceChildren();
-    const tone = (p) => (p >= 75 ? "good" : p >= 50 ? "mid" : "bad");
 
     for (const r of this.matrix.rows) {
       const tr = document.createElement("tr");
       if (r.modelId === this.selectedModelId) tr.className = "is-selected";
+      const codeGood = r.driftFreePct === 100 && r.apiPct >= 50;
+      const installGood = r.installPct >= 50;
+      const citedGood = r.citedPct > 0;
       tr.innerHTML = `
         <td><span class="m-name">${escapeHtml(r.shortName)}</span><span class="m-fam">${escapeHtml(r.family)}</span></td>
-        <td><span class="dot-val"><i class="dot ${tone(r.installPct)}"></i>${r.installPct}%</span></td>
-        <td><span class="dot-val"><i class="dot ${tone(r.apiPct)}"></i>${r.apiPct}%</span></td>
-        <td><span class="dot-val"><i class="dot ${tone(r.driftFreePct)}"></i>${r.driftFreePct}%</span></td>
-        <td><span class="dot-val"><i class="dot ${tone(r.citedPct)}"></i>${r.citedPct}%</span></td>`;
+        <td><span class="${codeGood ? "badge-ok" : "badge-bad"}">${codeGood ? "✓ Up to date" : "✕ Used old API"}</span></td>
+        <td>${installGood ? `<span class="badge-ok">✓ Included</span>` : `<span class="badge-dim">– Missing</span>`}</td>
+        <td>${citedGood ? `<span class="badge-ok">✓ Yes</span>` : `<span class="badge-dim">– No</span>`}</td>`;
       tr.addEventListener("click", () => {
         this.selectedModelId = r.modelId;
         this.renderMatrix();
@@ -574,7 +602,7 @@ class GlasswingPage {
       for (const c of row.cells) {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = `mini-tab${c.taskId === cell.taskId ? " active" : ""}`;
+        b.className = `mini-btn${c.taskId === cell.taskId ? " active" : ""}`;
         b.textContent = c.label;
         b.addEventListener("click", () => {
           this.selectedTaskId = c.taskId;
@@ -588,39 +616,20 @@ class GlasswingPage {
     if (box) box.innerHTML = highlightCodeCell(cell.responseText, this.docProfile);
   }
 
-  renderTasksAndModels() {
-    const tlist = document.querySelector("#task-editor-list");
-    if (tlist) {
-      tlist.replaceChildren();
-      for (const t of this.tasks) {
-        const div = document.createElement("div");
-        div.className = "task-item";
-        const lbl = document.createElement("label");
-        lbl.className = "mono-cap";
-        lbl.textContent = t.label;
-        const ta = document.createElement("textarea");
-        ta.rows = 2;
-        ta.dataset.editTask = t.id;
-        ta.value = t.prompt;
-        div.append(lbl, ta);
-        tlist.append(div);
-      }
-    }
-
+  renderModelChecklist() {
     const mlist = document.querySelector("#model-checklist");
-    if (mlist) {
-      mlist.replaceChildren();
-      for (const m of this.models) {
-        const lbl = document.createElement("label");
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.checked = m.enabled;
-        cb.addEventListener("change", () => { m.enabled = cb.checked; });
-        const sp = document.createElement("span");
-        sp.textContent = `${m.shortName} (${m.id})`;
-        lbl.append(cb, sp);
-        mlist.append(lbl);
-      }
+    if (!mlist) return;
+    mlist.replaceChildren();
+    for (const m of this.models) {
+      const lbl = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = m.enabled;
+      cb.addEventListener("change", () => { m.enabled = cb.checked; });
+      const sp = document.createElement("span");
+      sp.textContent = m.shortName;
+      lbl.append(cb, sp);
+      mlist.append(lbl);
     }
   }
 
@@ -634,7 +643,7 @@ class GlasswingPage {
     for (const r of this.receipts) {
       const div = document.createElement("div");
       div.className = "rcpt-item";
-      div.innerHTML = `<strong>${escapeHtml(r.receiptId)}</strong> · ${escapeHtml(r.projectName)} (${escapeHtml(r.releaseTag)}) · Doc ${r.docScore}/100<div class="rcpt-hash">${escapeHtml(r.sha256)}</div>`;
+      div.innerHTML = `<strong>${escapeHtml(r.receiptId)}</strong> · ${escapeHtml(r.projectName)} (${escapeHtml(r.releaseTag)})<div class="rcpt-hash">${escapeHtml(r.sha256)}</div>`;
       list.append(div);
     }
   }

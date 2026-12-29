@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Glasswing — AI Readability Audit for Open-Source Docs</title>
-  <meta name="description" content="Scan any public documentation URL, inspect annotated real HTML showing where AI coding agents drift, benchmark models on Mozilla Otari or OpenRouter, and export llms.txt, PR diff, and agent-manifest.json.">
+  <title>Glasswing — Check how AI reads your docs</title>
+  <meta name="description" content="Paste any docs URL to see where AI coding models get confused, preview live fixes directly on the page, and export llms.txt, PR diff, and agent-manifest.json.">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="agent-manifest" href="./agent-manifest.json">
   <link rel="stylesheet" href="./styles.css">
@@ -14,10 +14,18 @@
 <body>
   <header class="topbar">
     <div class="shell topbar-inner">
-      <a href="#top" class="wordmark"><svg width="16" height="16" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#111111"/><polygon points="12,18 32,28 32,48 12,38" fill="none" stroke="#ffffff" stroke-width="4.5"/><polygon points="52,18 32,28 32,48 52,38" fill="#ffffff" fill-opacity="0.28" stroke="#ffffff" stroke-width="4.5"/><line x1="32" y1="14" x2="32" y2="52" stroke="#ffffff" stroke-width="3"/></svg><span>Glasswing</span></a>
+      <a href="#top" class="wordmark">
+        <svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="14" fill="#1d1d1f"/>
+          <polygon points="13,18 32,28 32,48 13,38" fill="none" stroke="#ffffff" stroke-width="4.2"/>
+          <polygon points="51,18 32,28 32,48 51,38" fill="#ffffff" fill-opacity="0.28" stroke="#ffffff" stroke-width="4.2"/>
+          <line x1="32" y1="14" x2="32" y2="52" stroke="#ffffff" stroke-width="3"/>
+        </svg>
+        <span>Glasswing</span>
+      </a>
       <nav class="topnav" aria-label="Primary">
-        <a href="#workspace">Audit</a>
-        <a href="#assistant">Agent</a>
+        <a href="#workspace">Check</a>
+        <a href="#assistant">Assistant</a>
         <a href="https://codejudge-peer.vercel.app/" id="partner-page-link" target="_blank" rel="noopener">CodeJudge ↗</a>
         <a href="./agent-manifest.json" id="manifest-link" target="_blank" rel="noopener">Manifest</a>
       </nav>
@@ -25,171 +33,139 @@
   </header>
 
   <main id="top" class="shell">
-    <section class="intro">
-      <h1>See where AI misreads your docs.</h1>
-      <form id="url-form" class="url-bar" autocomplete="off">
+    <!-- Clean Apple Spotlight Hero -->
+    <section class="hero">
+      <h1>Do AIs read your docs right?</h1>
+      <form id="url-form" class="search-pill" autocomplete="off">
         <label class="sr-only" for="url-input">Documentation URL</label>
-        <input id="url-input" type="text" placeholder="Paste any public docs URL (e.g. https://docs.pydantic.dev/latest/concepts/models/)" value="https://docs.pydantic.dev/latest/concepts/models/">
-        <button id="btn-scan-url" type="submit" class="btn-ink">Scan</button>
+        <input id="url-input" type="text" placeholder="Paste any public docs URL…" value="https://docs.pydantic.dev/latest/concepts/models/">
+        <button id="btn-scan-url" type="submit" class="btn-primary">Check</button>
       </form>
-      <div class="sample-strip">
-        <span class="mono-cap">SNAPSHOTS</span>
-        <div id="snapshot-bar" class="sample-links" role="group" aria-label="Built-in snapshots"></div>
-        <span class="sep">·</span>
-        <span id="run-mode-tag" class="mono-cap">Cached snapshot</span>
-        <span class="sep">·</span>
-        <span id="state-ver" class="mono-cap">v1</span>
+      <div class="example-row">
+        <span class="hint">Try:</span>
+        <div id="snapshot-bar" class="pill-group" role="group" aria-label="Example docs"></div>
       </div>
       <p id="wb-feedback" class="feedback" role="status" aria-live="polite"></p>
     </section>
 
-    <!-- 4 Crisp Pure-Number KPIs (Zero Prose Bloat) -->
-    <section id="workspace" class="kpi-band" aria-label="Metrics">
-      <div class="kpi-cell">
-        <span class="mono-cap">DOC SCORE</span>
-        <span class="kpi-val" id="kpi-doc">—</span>
-      </div>
-      <div class="kpi-cell">
-        <span class="mono-cap">API ACCURACY</span>
-        <span class="kpi-val" id="kpi-api">—</span>
-      </div>
-      <div class="kpi-cell">
-        <span class="mono-cap">ZERO DRIFT</span>
-        <span class="kpi-val" id="kpi-drift">—</span>
-      </div>
-      <div class="kpi-cell">
-        <span class="mono-cap">DOCS CITED</span>
-        <span class="kpi-val" id="kpi-cite">—</span>
-      </div>
-    </section>
-
-    <!-- Minimal 3-View Nav -->
-    <div class="view-bar">
-      <div class="tab-bar" role="tablist">
-        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="preview">01 Page Preview</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="matrix">02 Model Matrix</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="live">03 Live Run</button>
-      </div>
-      <div class="view-actions">
-        <button type="button" id="btn-verify-peer" class="btn-outline">Verify on CodeJudge ↗</button>
-        <button type="button" id="btn-seal-quick" class="btn-text">Seal SHA-256</button>
-      </div>
-    </div>
-
-    <!-- VIEW 01: Real HTML iframe Preview + Direct DOM Boxes + 3 Exports -->
-    <section class="tab-panel active" id="tab-preview" role="tabpanel">
-      <div class="preview-split">
-        <div class="frame-col">
-          <div class="frame-bar">
-            <span class="mono-cap" id="frame-url-label">docs.pydantic.dev/latest/concepts/models/</span>
-            <div class="mini-tabs" role="group" aria-label="Preview state">
-              <button type="button" class="mini-tab active" id="btn-mode-before">Before</button>
-              <button type="button" class="mini-tab" id="btn-mode-after">After Fix</button>
-            </div>
-          </div>
-          <iframe
-            id="doc-iframe"
-            class="doc-frame"
-            sandbox="allow-same-origin"
-            title="Annotated live documentation HTML preview"
-          ></iframe>
+    <!-- Main Workspace Card -->
+    <section id="workspace" class="card workspace-card" aria-label="Audit workspace">
+      <!-- Single Calm Toolbar: Segmented Tabs + Plain-English Verdict + 1 Primary Button -->
+      <div class="ws-toolbar">
+        <div class="segmented" role="tablist">
+          <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-tab="preview">Page Check</button>
+          <button type="button" class="seg-btn" role="tab" aria-selected="false" data-tab="matrix">AI Models</button>
         </div>
 
-        <aside class="side-col">
-          <div class="mono-cap side-title">DOM ANNOTATIONS</div>
-          <div id="pins-list" class="pins-list"></div>
+        <div class="verdict-pills">
+          <span id="pill-issues" class="status-pill is-bad">4 issues on page</span>
+          <button type="button" id="pill-models" class="status-pill is-neutral" title="Click to inspect which AI models wrote outdated code">2 of 4 AIs wrote old code</button>
+        </div>
 
-          <div class="export-box">
-            <div class="export-bar">
-              <div id="export-switcher" class="mini-tabs" role="group" aria-label="Exports">
-                <button type="button" class="mini-tab active" data-export="llmsTxt">llms.txt</button>
-                <button type="button" class="mini-tab" data-export="prDiff">PR Diff</button>
-                <button type="button" class="mini-tab" data-export="agentManifest">agent-manifest.json</button>
+        <div class="ws-actions">
+          <button type="button" id="btn-toggle-fix" class="btn-primary">Preview Fix</button>
+          <button type="button" id="btn-open-export" class="btn-soft">Export (3)</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: Real HTML Preview + 4 Simple Issues -->
+      <div class="tab-panel active" id="tab-preview" role="tabpanel">
+        <div class="preview-layout">
+          <div class="browser-shell">
+            <div class="browser-bar">
+              <span class="url-pill" id="frame-url-label">docs.pydantic.dev/latest/concepts/models/</span>
+              <div class="mini-seg" role="group" aria-label="Before or after fix">
+                <button type="button" class="mini-btn active" id="btn-mode-before">Before</button>
+                <button type="button" class="mini-btn" id="btn-mode-after">After</button>
               </div>
-              <button type="button" id="btn-copy-export" class="btn-outline-sm">Copy</button>
             </div>
-            <pre id="export-code" class="export-pre"></pre>
+            <iframe
+              id="doc-iframe"
+              class="doc-frame"
+              sandbox="allow-same-origin"
+              title="Annotated live documentation preview"
+            ></iframe>
           </div>
-        </aside>
-      </div>
-    </section>
 
-    <!-- VIEW 02: Pure-Data Multi-Model Matrix + Click-to-Inspect Code -->
-    <section class="tab-panel" id="tab-matrix" role="tabpanel" hidden>
-      <div class="table-wrap">
-        <table class="matrix-table">
-          <thead>
-            <tr>
-              <th>Model</th>
-              <th>Install</th>
-              <th>API</th>
-              <th>Zero Drift</th>
-              <th>Cited</th>
-            </tr>
-          </thead>
-          <tbody id="matrix-body"></tbody>
-        </table>
-      </div>
+          <aside class="issues-col">
+            <div class="col-label">Click an issue to highlight it on the page</div>
+            <div id="pins-list" class="issues-list"></div>
 
-      <div class="code-inspect">
-        <div class="inspect-head">
-          <span class="mono-cap" id="inspect-model-label">Qwen3.8 Flash · Core API</span>
-          <div id="inspect-task-tabs" class="mini-tabs" role="tablist"></div>
+            <div class="side-footer">
+              <button type="button" id="btn-open-export-2" class="btn-soft btn-full">Export llms.txt, PR &amp; Manifest</button>
+              <button type="button" id="btn-verify-peer" class="btn-link">Verify with CodeJudge ↗</button>
+            </div>
+          </aside>
         </div>
-        <pre id="inspect-code" class="code-box"></pre>
       </div>
 
-      <div id="receipts-wrap" class="receipts-wrap" hidden>
-        <div class="mono-cap" style="margin:22px 0 8px;">SEALED RECEIPTS</div>
-        <div id="receipts-list" class="receipts-list"></div>
-      </div>
-    </section>
-
-    <!-- VIEW 03: Editable Tasks + Mozilla Otari / OpenRouter BYOK Runner -->
-    <section class="tab-panel" id="tab-live" role="tabpanel" hidden>
-      <div class="live-grid">
-        <div>
-          <div class="mono-cap" style="margin-bottom:10px;">CODING TASKS (EDITABLE)</div>
-          <div id="task-editor-list" class="task-list"></div>
+      <!-- TAB 2: Plain-English AI Models Table + Expandable BYOK Live Run -->
+      <div class="tab-panel" id="tab-matrix" role="tabpanel" hidden>
+        <div class="matrix-header">
+          <div>
+            <h2 class="sub-h2">How 4 AI models coded from these docs</h2>
+            <p class="sub-caption" id="run-mode-caption">Click any model to inspect the code it generated.</p>
+          </div>
+          <button type="button" id="btn-toggle-byok" class="btn-soft">Run with your own key</button>
         </div>
-        <aside class="runner-box">
-          <div class="mono-cap" style="margin-bottom:10px;">BYOK MULTI-MODEL RUNNER</div>
-          <div class="field-row">
-            <label for="live-provider" class="mono-cap">ROUTER</label>
-            <select id="live-provider" class="line-input">
-              <option value="otari" selected>Mozilla Otari (otk_... · auto US/EU)</option>
-              <option value="openrouter">OpenRouter (sk-or-...)</option>
+
+        <!-- Clean Collapsible BYOK Drawer (Mozilla Otari default + OpenRouter) -->
+        <div id="byok-drawer" class="byok-drawer" hidden>
+          <div class="byok-row">
+            <select id="live-provider" class="apple-input" aria-label="AI Router">
+              <option value="otari" selected>Mozilla Otari (otk_…)</option>
+              <option value="openrouter">OpenRouter (sk-or-…)</option>
             </select>
-          </div>
-          <div class="field-row">
-            <label for="live-key" class="mono-cap">API KEY (BROWSER ONLY)</label>
-            <input id="live-key" class="line-input" type="password" placeholder="otk_... or sk-or-..." autocomplete="off">
+            <input id="live-key" class="apple-input" type="password" placeholder="Paste API key (stays in browser)" autocomplete="off">
+            <button type="button" id="btn-run-live" class="btn-primary">Run Test</button>
           </div>
           <div id="model-checklist" class="model-checks"></div>
-          <button type="button" id="btn-run-live" class="btn-ink btn-full" style="margin-top:14px;">Run Live Benchmark</button>
-          <p id="live-progress" class="mono-cap" style="margin-top:10px;" role="status"></p>
-        </aside>
+          <p id="live-progress" class="hint-line" role="status"></p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="model-table">
+            <thead>
+              <tr>
+                <th>AI Model</th>
+                <th>Code Quality</th>
+                <th>Install Command</th>
+                <th>Cited Docs</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-body"></tbody>
+          </table>
+        </div>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span id="inspect-model-label" class="code-title">Qwen3.8 Flash · Core API</span>
+            <div id="inspect-task-tabs" class="mini-seg" role="tablist"></div>
+          </div>
+          <pre id="inspect-code" class="code-body"></pre>
+        </div>
       </div>
     </section>
 
-    <!-- Open Agentic Web Runtime + Visible Cross-Origin Trace -->
-    <section id="assistant" class="runtime-section" aria-labelledby="assistant-heading">
-      <div class="runtime-head">
-        <h2 id="assistant-heading">Agent Runtime &amp; Cross-Origin Trace</h2>
-        <div class="prompt-bar" id="prompt-bar">
-          <button type="button" class="prompt-chip" data-prompt="Audit the active docs page and summarize where coding models drift.">Audit active doc</button>
-          <button type="button" class="prompt-chip" data-prompt="Ask CodeJudge on the peer origin to verify our model code against the extracted version and forbidden API spec.">Cross-origin CodeJudge</button>
-          <button type="button" class="prompt-chip" data-prompt="Seal a SHA-256 Glasswing receipt tagged post-fix-verified.">Seal receipt</button>
+    <!-- Calm Apple Card: Open Agentic Web Assistant & Cross-Origin CodeJudge -->
+    <section id="assistant" class="card assistant-card" aria-labelledby="assistant-heading">
+      <div class="assistant-head">
+        <div>
+          <h2 id="assistant-heading" class="sub-h2">Glasswing Assistant</h2>
+          <p id="assistant-status" class="sub-caption" role="status">Connecting…</p>
+        </div>
+        <div class="quick-pills" id="prompt-bar">
+          <button type="button" class="pill-btn" data-prompt="Audit the active docs page and summarize where coding models drift.">Explain issues</button>
+          <button type="button" class="pill-btn" data-prompt="Ask CodeJudge on the peer origin to verify our model code against the extracted version and forbidden API spec.">Ask CodeJudge</button>
+          <button type="button" class="pill-btn" data-prompt="Seal a SHA-256 Glasswing receipt tagged post-fix-verified.">Save receipt</button>
         </div>
       </div>
 
-      <!-- Visible Cross-Origin Protocol Trace (Constraint #2) -->
-      <div class="trace-strip" id="xorigin-trace" aria-live="polite">
-        <span class="mono-cap">PEER TRACE</span>
-        <span id="trace-line" class="trace-msg">Idle · Ready to call <code>codejudge-peer.vercel.app/codejudge</code> via Consent Card</span>
+      <!-- Subtle Visible Cross-Origin Trace -->
+      <div class="trace-bar" id="xorigin-trace" aria-live="polite">
+        <span class="trace-dot" aria-hidden="true"></span>
+        <span id="trace-line">CodeJudge peer ready · asks permission before sharing &lt;140 chars across origins</span>
       </div>
-
-      <p id="assistant-status" class="mono-cap" style="margin:8px 0 10px;" role="status">Connecting…</p>
 
       <div id="agent-app">
         <div data-ns-slot="header"></div>
@@ -199,12 +175,34 @@
         </div>
         <div data-ns-slot="settings"></div>
       </div>
+
+      <div id="receipts-wrap" class="receipts-wrap" hidden>
+        <div class="col-label" style="margin-top:16px;">Saved SHA-256 receipts</div>
+        <div id="receipts-list" class="receipts-list"></div>
+      </div>
     </section>
   </main>
 
+  <!-- Clean Modal Dialog for 3 Ready-to-Use Exports (keeps main page uncluttered!) -->
+  <dialog id="export-dialog" class="export-dialog" aria-labelledby="export-title">
+    <div class="dialog-head">
+      <h2 id="export-title" class="sub-h2">Export Ready-to-Use Fixes</h2>
+      <button type="button" id="btn-close-export" class="icon-close" aria-label="Close">✕</button>
+    </div>
+    <div class="dialog-bar">
+      <div id="export-switcher" class="mini-seg" role="group" aria-label="Export file">
+        <button type="button" class="mini-btn active" data-export="llmsTxt">llms.txt</button>
+        <button type="button" class="mini-btn" data-export="prDiff">PR Diff</button>
+        <button type="button" class="mini-btn" data-export="agentManifest">agent-manifest.json</button>
+      </div>
+      <button type="button" id="btn-copy-export" class="btn-primary btn-sm">Copy</button>
+    </div>
+    <pre id="export-code" class="export-pre"></pre>
+  </dialog>
+
   <footer class="footer">
     <div class="shell footer-inner">
-      <span>Glasswing · Open Agentic Web MVP 0.3 · MIT</span>
+      <span>Glasswing · Open Agentic Web · MIT</span>
       <code id="network-url-display">./glasswing</code>
     </div>
   </footer>

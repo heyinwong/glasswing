@@ -32,7 +32,7 @@ export class AssistantMount {
       booted.engine.onConsent = AssistantMount.consent;
       ChatFollow.start(document.querySelector("#agent-app"));
       const needsKey = AssistantMount.needsKey(booted.engine);
-      if (status) status.textContent = needsKey ? "READY · BYOK (OTARI / OPENROUTER)" : "CONNECTED · PEER: CODEJUDGE";
+      if (status) status.textContent = needsKey ? "Add an Otari or OpenRouter key in settings to chat" : "Connected · CodeJudge peer ready";
       if (!needsKey) {
         const first = document.querySelector("#ns-msgs .ns-msg.bot");
         if (first) first.textContent = AssistantMount.GREETING;

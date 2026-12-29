@@ -39,35 +39,39 @@ export function evaluateDocSignals(docProfile) {
   const items = [
     {
       num: "01",
+      shortNum: "1",
       target: "h1",
       passed: pin1Ok,
-      title: "Version anchor in H1",
-      issue: pin1Ok ? `Pinned (${docProfile.versionAnchor})` : "Unversioned heading causes v1/v2 training drift",
-      fix: `Add explicit release tag (e.g. "${docProfile.projectName} ${spec.versionPin || "v2+"}") directly under <h1>.`,
+      title: "No version number",
+      issue: pin1Ok ? `Pinned (${docProfile.versionAnchor})` : "AI mixes up old v1 and new v2 APIs",
+      fix: `Add "${docProfile.projectName} ${spec.versionPin || "v2+"}" right under the page title.`,
     },
     {
       num: "02",
+      shortNum: "2",
       target: "code",
       passed: pin2Ok,
-      title: "Runnable install & imports",
-      issue: pin2Ok ? "Complete imports + install command" : "Incomplete snippet / missing pinned install",
-      fix: `Include full imports and pinned install command (no "..." placeholders) in the first <pre> block.`,
+      title: "Incomplete code example",
+      issue: pin2Ok ? "Full install + runnable imports" : "Missing install command or imports",
+      fix: `Show full runnable imports and pinned install (no "..." placeholders).`,
     },
     {
       num: "03",
+      shortNum: "3",
       target: "api",
       passed: pin3Ok,
-      title: "Explicit API / migration table",
-      issue: pin3Ok ? "Typed parameters / migration table found" : "Deprecated replacements buried in prose",
-      fix: `Add a 2-column "Old → Current" API table so coding agents stop emitting legacy syntax.`,
+      title: "Old API not warned",
+      issue: pin3Ok ? "Clear migration note found" : "Deprecated syntax isn't called out",
+      fix: `Add a short "Old → New" table so AIs stop writing deprecated calls.`,
     },
     {
       num: "04",
+      shortNum: "4",
       target: "crawler",
       passed: pin4Ok,
-      title: "llms.txt & Agentic Manifest",
-      issue: pin4Ok ? "llms.txt + agent-manifest.json ready" : `${docProfile.hasLlmsTxt ? "llms.txt OK" : "No /llms.txt"} · ${docProfile.hasAgentManifest ? "manifest OK" : "No agent-manifest.json"}`,
-      fix: `Publish /llms.txt and /agent-manifest.json at site root so agents fetch grounded specs directly.`,
+      title: "Missing llms.txt",
+      issue: pin4Ok ? "llms.txt & manifest ready" : `${docProfile.hasLlmsTxt ? "llms.txt found" : "No /llms.txt"} · ${docProfile.hasAgentManifest ? "manifest found" : "No agent-manifest.json"}`,
+      fix: `Add /llms.txt and /agent-manifest.json at your docs root.`,
     },
   ];
 
@@ -76,32 +80,52 @@ export function evaluateDocSignals(docProfile) {
   return { score, passedCount, total: items.length, items };
 }
 
-// Overlay CSS injected inside the sandboxed real-HTML iframe
+// Overlay CSS injected inside the sandboxed real-HTML iframe (calm Apple/Figma pin style)
 const OVERLAY_STYLE = `
   <style id="dl-overlay-css">
-    .dl-box { position: relative !important; overflow: visible !important; outline: 2px solid #b91c1c !important; outline-offset: 4px !important; border-radius: 3px !important; transition: outline-color .2s, background .2s !important; }
-    pre.dl-box { white-space: pre-wrap !important; overflow-wrap: anywhere !important; padding-top: 18px !important; }
-    .dl-box.dl-ok { outline-color: #15803d !important; }
-    .dl-box.dl-focus { background: rgba(17,17,17,0.04) !important; box-shadow: 0 0 0 6px rgba(185,28,28,0.12) !important; }
-    .dl-box.dl-ok.dl-focus { box-shadow: 0 0 0 6px rgba(21,128,61,0.12) !important; }
-    .dl-tag {
-      position: absolute !important; top: -11px !important; right: 6px !important; z-index: 9999 !important;
-      font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace !important;
-      letter-spacing: 0.04em !important; text-transform: uppercase !important;
-      padding: 3px 6px !important; background: #b91c1c !important; color: #fff !important;
-      border-radius: 2px !important; pointer-events: none !important;
+    body { padding-top: 6px !important; }
+    .dl-box {
+      position: relative !important;
+      overflow: visible !important;
+      outline: 1.5px dashed rgba(255, 59, 48, 0.45) !important;
+      outline-offset: 4px !important;
+      border-radius: 8px !important;
+      transition: outline-color .2s, box-shadow .2s, background .2s !important;
     }
-    .dl-box.dl-ok > .dl-tag { background: #15803d !important; }
+    pre.dl-box { white-space: pre-wrap !important; overflow-wrap: anywhere !important; padding-top: 16px !important; }
+    .dl-box.dl-ok { outline: 1.5px solid rgba(36, 138, 61, 0.42) !important; }
+    .dl-box.dl-focus {
+      outline: 2px solid #ff3b30 !important;
+      background: rgba(255, 59, 48, 0.04) !important;
+      box-shadow: 0 0 0 5px rgba(255, 59, 48, 0.10) !important;
+    }
+    .dl-box.dl-ok.dl-focus {
+      outline: 2px solid #248a3d !important;
+      background: rgba(36, 138, 61, 0.04) !important;
+      box-shadow: 0 0 0 5px rgba(36, 138, 61, 0.10) !important;
+    }
+    .dl-tag {
+      position: absolute !important; top: -11px !important; right: 8px !important; z-index: 9999 !important;
+      font: 600 10.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important;
+      padding: 4px 8px !important;
+      background: #ff3b30 !important; color: #fff !important;
+      border-radius: 999px !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
+      pointer-events: none !important;
+    }
+    .dl-box:not(.dl-focus) > .dl-tag { opacity: 0.78 !important; }
+    .dl-box.dl-ok > .dl-tag { background: #248a3d !important; }
     #dl-crawler-strip {
       display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; flex-wrap: wrap !important;
-      margin: 12px 18px !important; padding: 8px 12px !important;
-      font: 500 11.5px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace !important;
-      background: #f7f7f5 !important; color: #111 !important; border: 1px solid #d4d4d0 !important;
+      margin: 12px 18px !important; padding: 8px 14px !important;
+      font: 500 12px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important;
+      background: #f5f5f7 !important; color: #3a3a3c !important;
+      border: 1px solid rgba(0, 0, 0, 0.06) !important; border-radius: 10px !important;
     }
     .dl-injected {
-      margin: 10px 0 14px !important; padding: 10px 12px !important;
-      background: #eef7f1 !important; border-left: 3px solid #15803d !important;
-      font: 500 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace !important; color: #14532d !important;
+      margin: 10px 0 14px !important; padding: 10px 14px !important;
+      background: #eefaf1 !important; border: 1px solid rgba(36, 138, 61, 0.25) !important; border-radius: 10px !important;
+      font: 500 12.5px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important; color: #166534 !important;
     }
   </style>
 `;
@@ -141,13 +165,14 @@ export function buildAnnotatedSrcdoc({ docProfile, mode = "before", focusedPin =
     if (!el) return;
     const item = byNum[num];
     const ok = isAfter || Boolean(item?.passed);
+    const shortN = String(Number(num));
     el.setAttribute("data-dl-pin", num);
     el.classList.add("dl-box");
     if (ok) el.classList.add("dl-ok");
     if (focusedPin === num) el.classList.add("dl-focus");
     const tag = doc.createElement("span");
     tag.className = "dl-tag";
-    tag.textContent = `${num} · ${ok ? "PASS" : labelText}`;
+    tag.textContent = ok ? `✓ ${shortN}` : (focusedPin === num ? `${shortN} · ${labelText}` : shortN);
     el.append(tag);
   };
 
@@ -158,10 +183,10 @@ export function buildAnnotatedSrcdoc({ docProfile, mode = "before", focusedPin =
     strip.id = "dl-crawler-strip";
     const ok04 = isAfter || byNum["04"]?.passed;
     strip.textContent = ok04
-      ? `04 AI CRAWLER LAYER · ✓ /llms.txt · ✓ /agent-manifest.json · ✓ robots.txt`
-      : `04 AI CRAWLER LAYER · ${docProfile.hasLlmsTxt ? "✓" : "✕"} /llms.txt · ${docProfile.hasAgentManifest ? "✓" : "✕"} /agent-manifest.json · ${docProfile.blocksAiBots ? "✕ AI blocked" : "✓ bots allowed"}`;
+      ? `AI files ready: ✓ /llms.txt  ·  ✓ /agent-manifest.json`
+      : `AI files: ${docProfile.hasLlmsTxt ? "✓" : "✕"} /llms.txt  ·  ${docProfile.hasAgentManifest ? "✓" : "✕"} /agent-manifest.json`;
     body.prepend(strip);
-    markNode(strip, "04", "NO LLMS.TXT");
+    markNode(strip, "04", "Missing llms.txt");
   }
 
   // Pin 01: Real <h1>
@@ -170,10 +195,10 @@ export function buildAnnotatedSrcdoc({ docProfile, mode = "before", focusedPin =
     if (isAfter && !byNum["01"]?.passed) {
       const ver = doc.createElement("div");
       ver.className = "dl-injected";
-      ver.textContent = `Pinned release: ${docProfile.expectedSpec?.versionPin || docProfile.projectName + " latest"} · Canonical: ${baseHref}`;
+      ver.textContent = `✓ Pinned release: ${docProfile.expectedSpec?.versionPin || docProfile.projectName + " latest"}`;
       h1.insertAdjacentElement("afterend", ver);
     }
-    markNode(h1, "01", "NO VERSION");
+    markNode(h1, "01", "No version");
   }
 
   // Pin 02: Real first <pre> code block
@@ -182,7 +207,7 @@ export function buildAnnotatedSrcdoc({ docProfile, mode = "before", focusedPin =
     if (isAfter && docProfile.fixedCodeExample) {
       pre.textContent = docProfile.fixedCodeExample;
     }
-    markNode(pre, "02", "INCOMPLETE CODE");
+    markNode(pre, "02", "Incomplete code");
   }
 
   // Pin 03: Real API / migration <h2> or <table>
@@ -193,10 +218,10 @@ export function buildAnnotatedSrcdoc({ docProfile, mode = "before", focusedPin =
       const spec = docProfile.expectedSpec || {};
       const tbl = doc.createElement("div");
       tbl.className = "dl-injected";
-      tbl.textContent = `Migration guard · Avoid: ${(spec.forbiddenApis || ["legacy APIs"]).join(", ")} → Use: ${(spec.requiredImports || ["current typed API"]).join(", ")}`;
+      tbl.textContent = `✓ Migration note: Avoid ${(spec.forbiddenApis || ["legacy APIs"]).join(", ")} → Use ${(spec.requiredImports || ["current API"]).join(", ")}`;
       apiNode.insertAdjacentElement("afterend", tbl);
     }
-    markNode(apiNode, "03", "API DRIFT");
+    markNode(apiNode, "03", "Old API warning");
   }
 
   return "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
