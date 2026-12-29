@@ -49,7 +49,7 @@ async function fetchCapped(url, timeoutMs = 6800) {
     redirect: "follow",
     signal: AbortSignal.timeout(timeoutMs),
     headers: {
-      "User-Agent": "Mozilla/5.0 (compatible; Glasswing-Audit/1.0; +https://glasswing.vercel.app)",
+      "User-Agent": "Mozilla/5.0 (compatible; Glasswing-Audit/1.0; +https://glasswing-web.vercel.app)",
       Accept: "text/html,text/plain,application/json;q=0.9,*/*;q=0.8",
     },
   });

@@ -7,7 +7,7 @@
 
 ## Dual-Origin Architecture
 ```text
-Origin A · Glasswing (https://glasswing.vercel.app)
+Origin A · Glasswing (https://glasswing-web.vercel.app)
   ├── /api/fetch-doc.mjs       (SSRF-guarded read-only HTML + llms.txt + robots.txt fetcher)
   ├── Sandboxed Real HTML      (<iframe sandbox="allow-same-origin" srcdoc> with direct DOM boxes)
   ├── Multi-Model Matrix       (Install · API · Zero Drift · Docs Cited; Otari/OpenRouter BYOK)

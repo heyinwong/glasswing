@@ -403,7 +403,7 @@ export async function runLiveDocBench({ apiKey, provider = "otari", models = DEF
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${apiKey.trim()}`,
-              "HTTP-Referer": typeof window !== "undefined" ? window.location.origin : "https://glasswing.vercel.app",
+              "HTTP-Referer": typeof window !== "undefined" ? window.location.origin : "https://glasswing-web.vercel.app",
               "X-Title": "Glasswing",
             },
             body: JSON.stringify({

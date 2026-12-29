@@ -90,7 +90,7 @@ test("manifest, site actions, bridge, peer summary length, and SHA-256 confirmat
 
   const dlg = AssistantMount.dialogContent({
     action: "seal_doc_receipt",
-    origin: "https://glasswing.vercel.app",
+    origin: "https://glasswing-web.vercel.app",
     effect: "irreversible",
     arguments: { projectName: "Pydantic", releaseTag: "post-fix-verified", expectedVersion: st.version },
   });
