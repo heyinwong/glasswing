@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocsLens — AI Readability Audit for Open-Source Docs</title>
+  <meta name="description" content="Scan any public documentation URL, inspect annotated real HTML showing where AI coding agents drift, benchmark models on Mozilla Otari or OpenRouter, and export llms.txt, PR diff, and agent-manifest.json.">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="agent-manifest" href="./agent-manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./script.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a href="#top" class="wordmark"><span class="mark-sq" aria-hidden="true"></span><span>DocsLens</span></a>
+      <nav class="topnav" aria-label="Primary">
+        <a href="#workspace">Audit</a>
+        <a href="#assistant">Agent</a>
+        <a href="https://codejudge-peer.vercel.app/" id="partner-page-link" target="_blank" rel="noopener">CodeJudge ↗</a>
+        <a href="./agent-manifest.json" id="manifest-link" target="_blank" rel="noopener">Manifest</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="shell">
+    <section class="intro">
+      <h1>See where AI misreads your docs.</h1>
+      <form id="url-form" class="url-bar" autocomplete="off">
+        <label class="sr-only" for="url-input">Documentation URL</label>
+        <input id="url-input" type="text" placeholder="Paste any public docs URL (e.g. https://docs.pydantic.dev/latest/concepts/models/)" value="https://docs.pydantic.dev/latest/concepts/models/">
+        <button id="btn-scan-url" type="submit" class="btn-ink">Scan</button>
+      </form>
+      <div class="sample-strip">
+        <span class="mono-cap">SNAPSHOTS</span>
+        <div id="snapshot-bar" class="sample-links" role="group" aria-label="Built-in snapshots"></div>
+        <span class="sep">·</span>
+        <span id="run-mode-tag" class="mono-cap">Cached snapshot</span>
+        <span class="sep">·</span>
+        <span id="state-ver" class="mono-cap">v1</span>
+      </div>
+      <p id="wb-feedback" class="feedback" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- 4 Crisp Pure-Number KPIs (Zero Prose Bloat) -->
+    <section id="workspace" class="kpi-band" aria-label="Metrics">
+      <div class="kpi-cell">
+        <span class="mono-cap">DOC SCORE</span>
+        <span class="kpi-val" id="kpi-doc">—</span>
+      </div>
+      <div class="kpi-cell">
+        <span class="mono-cap">API ACCURACY</span>
+        <span class="kpi-val" id="kpi-api">—</span>
+      </div>
+      <div class="kpi-cell">
+        <span class="mono-cap">ZERO DRIFT</span>
+        <span class="kpi-val" id="kpi-drift">—</span>
+      </div>
+      <div class="kpi-cell">
+        <span class="mono-cap">DOCS CITED</span>
+        <span class="kpi-val" id="kpi-cite">—</span>
+      </div>
+    </section>
+
+    <!-- Minimal 3-View Nav -->
+    <div class="view-bar">
+      <div class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="preview">01 Page Preview</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="matrix">02 Model Matrix</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="live">03 Live Run</button>
+      </div>
+      <div class="view-actions">
+        <button type="button" id="btn-verify-peer" class="btn-outline">Verify on CodeJudge ↗</button>
+        <button type="button" id="btn-seal-quick" class="btn-text">Seal SHA-256</button>
+      </div>
+    </div>
+
+    <!-- VIEW 01: Real HTML iframe Preview + Direct DOM Boxes + 3 Exports -->
+    <section class="tab-panel active" id="tab-preview" role="tabpanel">
+      <div class="preview-split">
+        <div class="frame-col">
+          <div class="frame-bar">
+            <span class="mono-cap" id="frame-url-label">docs.pydantic.dev/latest/concepts/models/</span>
+            <div class="mini-tabs" role="group" aria-label="Preview state">
+              <button type="button" class="mini-tab active" id="btn-mode-before">Before</button>
+              <button type="button" class="mini-tab" id="btn-mode-after">After Fix</button>
+            </div>
+          </div>
+          <iframe
+            id="doc-iframe"
+            class="doc-frame"
+            sandbox="allow-same-origin"
+            title="Annotated live documentation HTML preview"
+          ></iframe>
+        </div>
+
+        <aside class="side-col">
+          <div class="mono-cap side-title">DOM ANNOTATIONS</div>
+          <div id="pins-list" class="pins-list"></div>
+
+          <div class="export-box">
+            <div class="export-bar">
+              <div id="export-switcher" class="mini-tabs" role="group" aria-label="Exports">
+                <button type="button" class="mini-tab active" data-export="llmsTxt">llms.txt</button>
+                <button type="button" class="mini-tab" data-export="prDiff">PR Diff</button>
+                <button type="button" class="mini-tab" data-export="agentManifest">agent-manifest.json</button>
+              </div>
+              <button type="button" id="btn-copy-export" class="btn-outline-sm">Copy</button>
+            </div>
+            <pre id="export-code" class="export-pre"></pre>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 02: Pure-Data Multi-Model Matrix + Click-to-Inspect Code -->
+    <section class="tab-panel" id="tab-matrix" role="tabpanel" hidden>
+      <div class="table-wrap">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Install</th>
+              <th>API</th>
+              <th>Zero Drift</th>
+              <th>Cited</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-body"></tbody>
+        </table>
+      </div>
+
+      <div class="code-inspect">
+        <div class="inspect-head">
+          <span class="mono-cap" id="inspect-model-label">Qwen3.8 Flash · Core API</span>
+          <div id="inspect-task-tabs" class="mini-tabs" role="tablist"></div>
+        </div>
+        <pre id="inspect-code" class="code-box"></pre>
+      </div>
+
+      <div id="receipts-wrap" class="receipts-wrap" hidden>
+        <div class="mono-cap" style="margin:22px 0 8px;">SEALED RECEIPTS</div>
+        <div id="receipts-list" class="receipts-list"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 03: Editable Tasks + Mozilla Otari / OpenRouter BYOK Runner -->
+    <section class="tab-panel" id="tab-live" role="tabpanel" hidden>
+      <div class="live-grid">
+        <div>
+          <div class="mono-cap" style="margin-bottom:10px;">CODING TASKS (EDITABLE)</div>
+          <div id="task-editor-list" class="task-list"></div>
+        </div>
+        <aside class="runner-box">
+          <div class="mono-cap" style="margin-bottom:10px;">BYOK MULTI-MODEL RUNNER</div>
+          <div class="field-row">
+            <label for="live-provider" class="mono-cap">ROUTER</label>
+            <select id="live-provider" class="line-input">
+              <option value="otari" selected>Mozilla Otari (otk_... · auto US/EU)</option>
+              <option value="openrouter">OpenRouter (sk-or-...)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="live-key" class="mono-cap">API KEY (BROWSER ONLY)</label>
+            <input id="live-key" class="line-input" type="password" placeholder="otk_... or sk-or-..." autocomplete="off">
+          </div>
+          <div id="model-checklist" class="model-checks"></div>
+          <button type="button" id="btn-run-live" class="btn-ink btn-full" style="margin-top:14px;">Run Live Benchmark</button>
+          <p id="live-progress" class="mono-cap" style="margin-top:10px;" role="status"></p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Open Agentic Web Runtime + Visible Cross-Origin Trace -->
+    <section id="assistant" class="runtime-section" aria-labelledby="assistant-heading">
+      <div class="runtime-head">
+        <h2 id="assistant-heading">Agent Runtime &amp; Cross-Origin Trace</h2>
+        <div class="prompt-bar" id="prompt-bar">
+          <button type="button" class="prompt-chip" data-prompt="Audit the active docs page and summarize where coding models drift.">Audit active doc</button>
+          <button type="button" class="prompt-chip" data-prompt="Ask CodeJudge on the peer origin to verify our model code against the extracted version and forbidden API spec.">Cross-origin CodeJudge</button>
+          <button type="button" class="prompt-chip" data-prompt="Seal a SHA-256 DocsLens receipt tagged post-fix-verified.">Seal receipt</button>
+        </div>
+      </div>
+
+      <!-- Visible Cross-Origin Protocol Trace (Constraint #2) -->
+      <div class="trace-strip" id="xorigin-trace" aria-live="polite">
+        <span class="mono-cap">PEER TRACE</span>
+        <span id="trace-line" class="trace-msg">Idle · Ready to call <code>codejudge-peer.vercel.app/codejudge</code> via Consent Card</span>
+      </div>
+
+      <p id="assistant-status" class="mono-cap" style="margin:8px 0 10px;" role="status">Connecting…</p>
+
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <span>DocsLens · Open Agentic Web MVP 0.3 · MIT</span>
+      <code id="network-url-display">./docslens</code>
+    </div>
+  </footer>
+</body>
+</html>

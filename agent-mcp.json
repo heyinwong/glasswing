@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "docslens",
+  "front_man": "docs_auditor",
+  "available": false,
+  "reason": "Browser-executed network; read-only URL fetcher lives at /api/fetch-doc."
+}

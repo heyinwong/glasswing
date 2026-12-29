@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "docslens",
+      "front_man": "docs_auditor",
+      "aliases": [
+        "docslens",
+        "docs_auditor"
+      ],
+      "url": "docslens"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
