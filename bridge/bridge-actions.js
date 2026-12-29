@@ -1,71 +1,57 @@
 // Read-only cross-origin bridge actions shared by Glasswing (callerOrigins: ["*"]).
-import { evaluateDocSignals, generateExports } from "../js/glasswing-engine.js";
+import { SPECIES_PLATES, buildOutingBrief, findSpecies } from "../js/species-catalog.js";
 
-class BridgeActions {
-  static EVERY_SITE = ["*"];
+export function registerActions(registry) {
+  registry.register({
+    name: "list_species_catalog",
+    description: "List coastal NSW bird species documented in Glasswing, optionally filtered by habitat.",
+    effect: "read",
+    availability: "bridge",
+    callerOrigins: ["*"],
+    parameters: {
+      type: "object",
+      properties: {
+        habitat: { type: "string", enum: ["all", "coast", "wetland", "woodland"] },
+      },
+    },
+    handler: async (args = {}) => {
+      const h = String(args.habitat || "all").toLowerCase();
+      const items = h === "all" ? SPECIES_PLATES : SPECIES_PLATES.filter((s) => s.habitat === h);
+      return {
+        count: items.length,
+        species: items.map((s) => ({
+          id: s.id,
+          plateNo: s.plateNo,
+          commonName: s.commonName,
+          scientificName: s.scientificName,
+          habitat: s.habitat,
+          siteName: s.siteName,
+          stationId: s.stationId,
+          preferredTide: s.preferredTide,
+          maxWindKmh: s.maxWindKmh,
+        })),
+      };
+    },
+  });
 
-  static registerActions(actions) {
-    actions.register({
-      name: "audit_doc_snippet",
-      description: "Deterministically score a public documentation HTML/Markdown excerpt for AI coding-agent readability (version anchor, runnable install/imports, API table, llms.txt/manifest). Pure read-only.",
-      effect: "read",
-      availability: "bridge",
-      callerOrigins: BridgeActions.EVERY_SITE,
-      inputSchema: {
-        type: "object",
-        additionalProperties: false,
-        required: ["docSnippet"],
-        properties: {
-          projectName: { type: "string", maxLength: 80 },
-          docSnippet: { type: "string", minLength: 15, maxLength: 24000 },
-        },
+  registry.register({
+    name: "build_outing_brief",
+    description: "Return field-craft, lens, tide, wind, and ethical observation guidelines for a NSW bird species.",
+    effect: "read",
+    availability: "bridge",
+    callerOrigins: ["*"],
+    parameters: {
+      type: "object",
+      properties: {
+        speciesId: { type: "string" },
+        isoDate: { type: "string" },
       },
-      execute: (args) => {
-        const txt = String(args.docSnippet || "");
-        if (txt.trim().length < 15) return { ok: false, reason: "Provide >= 15 characters." };
-        const profile = {
-          projectName: args.projectName || "Submitted Docs",
-          domain: "docs.example.org",
-          url: "https://docs.example.org/",
-          h1: args.projectName || "Docs",
-          versionAnchor: (txt.match(/\bv?\d+\.\d+(?:\.\d+)?\b/i) || [null])[0],
-          hasInstallCmd: /(pip install|uv add|npm install|pnpm add|bun add)/i.test(txt),
-          hasRunnableImports: /(?:from\s+\w+\s+import|import\s+\{?[\w,\s]+\}?\s+from|@import\s+["'])/i.test(txt),
-          hasTablesOrTypes: /<table\b|\|\s*---|\b(?:ConfigDict|str|int|float|interface\s+\w+)\b/i.test(txt),
-          hasLlmsTxt: /llms\.txt/i.test(txt),
-          blocksAiBots: false,
-          hasAgentManifest: /agent-manifest\.json/i.test(txt),
-        };
-        return { ok: true, signals: evaluateDocSignals(profile) };
-      },
-    });
-
-    actions.register({
-      name: "generate_doc_exports",
-      description: "Generate starter llms.txt, PR diff, and Open Agentic Web agent-manifest.json for a public docs site. Pure read-only.",
-      effect: "read",
-      availability: "bridge",
-      callerOrigins: BridgeActions.EVERY_SITE,
-      inputSchema: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          projectName: { type: "string", maxLength: 80 },
-          domain: { type: "string", maxLength: 120 },
-          url: { type: "string", maxLength: 240 },
-        },
-      },
-      execute: (args = {}) => ({
-        ok: true,
-        ...generateExports({
-          projectName: args.projectName || "OpenSourceDocs",
-          domain: args.domain || "docs.example.org",
-          url: args.url || "https://docs.example.org/",
-          h1: args.projectName || "Documentation",
-        }),
-      }),
-    });
-  }
+      required: ["speciesId"],
+    },
+    handler: async (args = {}) => {
+      const species = findSpecies(args.speciesId);
+      const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(String(args.isoDate || "")) ? args.isoDate : new Date().toISOString().slice(0, 10);
+      return buildOutingBrief({ species, isoDate });
+    },
+  });
 }
-
-export const registerActions = BridgeActions.registerActions;

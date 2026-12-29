@@ -1,101 +1,102 @@
-// Site actions for Glasswing (Origin A).
+// Site actions for Glasswing (Origin A — Coastal NSW Field Monograph).
 import { App } from "./script.js";
-import { evaluateDocSignals, generateExports } from "./js/glasswing-engine.js";
+import { SPECIES_PLATES, buildOutingBrief, findSpecies } from "./js/species-catalog.js";
 
-function auditRawSnippet({ projectName = "Submitted Docs", docSnippet = "" } = {}) {
-  const txt = String(docSnippet || "");
-  if (txt.trim().length < 15) return { ok: false, reason: "Provide at least 15 characters of documentation HTML or Markdown." };
-  const profile = {
-    projectName,
-    domain: "docs.example.org",
-    url: "https://docs.example.org/",
-    h1: projectName,
-    versionAnchor: (txt.match(/\bv?\d+\.\d+(?:\.\d+)?\b/i) || [null])[0],
-    hasInstallCmd: /(pip install|uv add|npm install|pnpm add|bun add)/i.test(txt),
-    hasRunnableImports: /(?:from\s+\w+\s+import|import\s+\{?[\w,\s]+\}?\s+from|@import\s+["'])/i.test(txt),
-    hasTablesOrTypes: /<table\b|\|\s*---|\b(?:ConfigDict|str|int|float|interface\s+\w+)\b/i.test(txt),
-    hasLlmsTxt: /llms\.txt/i.test(txt),
-    blocksAiBots: false,
-    hasAgentManifest: /agent-manifest\.json/i.test(txt),
-  };
-  return { ok: true, projectName, signals: evaluateDocSignals(profile) };
+export function registerActions(registry) {
+  registry.register({
+    name: "get_journal_state",
+    description:
+      "Read the active Glasswing bird plate, target date, version, peer TideMark link, pre-formatted <140-char TideMark sky request, and sealed field logs.",
+    effect: "read",
+    availability: "local-only",
+    parameters: { type: "object", properties: {} },
+    handler: async () => App.page.getState(),
+  });
+
+  registry.register({
+    name: "select_species_plate",
+    description: "Focus or open a specific bird plate on the Glasswing monograph page.",
+    effect: "write",
+    availability: "local-only",
+    parameters: {
+      type: "object",
+      properties: {
+        speciesId: { type: "string", enum: SPECIES_PLATES.map((s) => s.id) },
+      },
+      required: ["speciesId"],
+    },
+    handler: async (args) => App.page.selectSpecies(args?.speciesId, false),
+  });
+
+  registry.register({
+    name: "list_species_catalog",
+    description: "List Glasswing's 7 NSW coastal and woodland bird plates, optionally filtered by habitat (coast, wetland, woodland).",
+    effect: "read",
+    availability: "local-only",
+    parameters: {
+      type: "object",
+      properties: {
+        habitat: { type: "string", enum: ["all", "coast", "wetland", "woodland"] },
+      },
+    },
+    handler: async (args = {}) => {
+      const h = String(args.habitat || "all").toLowerCase();
+      const items = h === "all" ? SPECIES_PLATES : SPECIES_PLATES.filter((s) => s.habitat === h);
+      return {
+        count: items.length,
+        species: items.map((s) => ({
+          id: s.id,
+          plateNo: s.plateNo,
+          commonName: s.commonName,
+          scientificName: s.scientificName,
+          habitat: s.habitat,
+          siteName: s.siteName,
+          stationId: s.stationId,
+          preferredLight: s.preferredLight,
+          preferredTide: s.preferredTide,
+          maxWindKmh: s.maxWindKmh,
+        })),
+      };
+    },
+  });
+
+  registry.register({
+    name: "build_outing_brief",
+    description:
+      "Build a structured ethical field-walk brief for a species and ISO date, including stationId, lens guide, wind/tide thresholds, ethics note, and a <140-char TideMark query.",
+    effect: "read",
+    availability: "local-only",
+    parameters: {
+      type: "object",
+      properties: {
+        speciesId: { type: "string" },
+        isoDate: { type: "string", description: "Target YYYY-MM-DD date." },
+      },
+      required: ["speciesId"],
+    },
+    handler: async (args = {}) => {
+      const species = findSpecies(args.speciesId);
+      const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(String(args.isoDate || "")) ? args.isoDate : App.page.targetDate;
+      return buildOutingBrief({ species, isoDate });
+    },
+  });
+
+  registry.register({
+    name: "seal_field_log",
+    description:
+      "Irreversibly seal a Web Crypto SHA-256 birding outing or sighting log entry. Call website_get_journal_state in the same turn for expectedVersion. The browser asks the visitor to confirm first.",
+    effect: "irreversible",
+    availability: "local-only",
+    parameters: {
+      type: "object",
+      properties: {
+        speciesId: { type: "string", enum: SPECIES_PLATES.map((s) => s.id) },
+        observationType: { type: "string", enum: ["planned-walk", "field-sighting"] },
+        note: { type: "string", description: "Short field note (1-160 chars)." },
+        expectedVersion: { type: "integer", description: "Current version from website_get_journal_state." },
+      },
+      required: ["speciesId", "observationType", "note", "expectedVersion"],
+    },
+    handler: async (args) => App.page.sealFieldLog(args),
+  });
 }
-
-class SiteActions {
-  static registerActions(actions) {
-    actions.register({
-      name: "get_doc_state",
-      description: "Read the active Glasswing state: version, active URL, doc signals, extracted expectedSpec, multi-model accuracy matrix, sanitized <140-char peerVerifySummary for CodeJudge, partner link, and sealed receipts.",
-      effect: "read",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      execute: () => App.page.getState(),
-    });
-
-    actions.register({
-      name: "load_doc_snapshot",
-      description: "Call it only when the visitor asks to switch to another built-in documentation snapshot (pydantic, fastapi, tailwind).",
-      effect: "write",
-      inputSchema: {
-        type: "object",
-        additionalProperties: false,
-        required: ["snapshotId"],
-        properties: {
-          snapshotId: { type: "string", enum: App.page.snapshotIds() },
-        },
-      },
-      execute: (args) => App.page.loadSnapshot(args.snapshotId),
-    });
-
-    actions.register({
-      name: "apply_doc_fix",
-      description: "Call it only when the visitor asks to apply the optimized documentation fix preview (After Fix mode with pinned version, runnable example, migration guard, and llms.txt + agent-manifest.json).",
-      effect: "write",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      execute: () => App.page.applyPreviewFix(),
-    });
-
-    actions.register({
-      name: "seal_doc_receipt",
-      description: "Irreversibly seal an append-only Web Crypto SHA-256 Glasswing audit receipt. Call website_get_doc_state in the same turn for expectedVersion. The browser asks the visitor to confirm first.",
-      effect: "irreversible",
-      inputSchema: {
-        type: "object",
-        additionalProperties: false,
-        required: ["projectName", "releaseTag", "expectedVersion"],
-        properties: {
-          projectName: { type: "string", minLength: 1, maxLength: 80 },
-          releaseTag: { type: "string", enum: App.page.releaseTags() },
-          expectedVersion: { type: "integer", minimum: 1 },
-        },
-      },
-      execute: (args) => App.page.sealDocReceipt(args),
-    });
-
-    actions.register({
-      name: "generate_doc_exports",
-      description: "Generate the 3 ready-to-paste Open Agentic Web exports for the active documentation page: llms.txt, PR diff, and starter agent-manifest.json.",
-      effect: "read",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      execute: () => ({ ok: true, projectName: App.page.docProfile.projectName, ...generateExports(App.page.docProfile) }),
-    });
-
-    actions.register({
-      name: "audit_doc_snippet",
-      description: "Deterministically check a provided documentation HTML/Markdown excerpt for version anchors, runnable installs/imports, migration tables, and llms.txt / agent-manifest signals.",
-      effect: "read",
-      inputSchema: {
-        type: "object",
-        additionalProperties: false,
-        required: ["docSnippet"],
-        properties: {
-          projectName: { type: "string", maxLength: 80 },
-          docSnippet: { type: "string", minLength: 15, maxLength: 24000 },
-        },
-      },
-      execute: (args) => auditRawSnippet(args),
-    });
-  }
-}
-
-export const registerActions = SiteActions.registerActions;
-export { auditRawSnippet };

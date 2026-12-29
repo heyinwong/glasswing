@@ -3,22 +3,23 @@
   "networks": [
     {
       "name": "glasswing",
-      "front_man": "docs_auditor",
+      "front_man": "field_naturalist",
       "hocon": "./glasswing.network.json",
-      "description": "Audit open-source documentation URLs for AI coding-agent readability, inspect annotated real HTML previews, benchmark multi-model API accuracy, export llms.txt + PR diff + starter agent-manifest.json, and cross-verify snippets via CodeJudge.",
+      "description": "Coastal NSW birding monograph illustrated with 19th-century John & Elizabeth Gould plates. Coordinates across origins with TideMark for live NOAA golden-hour, harmonic tide, and Open-Meteo wind forecasts, and seals SHA-256 field logs.",
       "tags": [
         "agentified-website",
-        "developer-tools",
-        "documentation",
-        "llms-txt",
+        "natural-history",
+        "birding",
+        "photography",
+        "editorial",
         "multi-origin"
       ],
       "sample_queries": [
-        "Audit the active docs page and summarize where coding models drift.",
-        "Ask CodeJudge on the peer origin to verify our model code against the extracted version and forbidden API spec.",
-        "Generate llms.txt, PR diff, and starter agent-manifest.json for the active docs.",
-        "Seal a SHA-256 Glasswing receipt tagged post-fix-verified.",
-        "Can you open a GitHub pull request directly on the upstream docs repository?"
+        "Plan a dawn photography walk for the Plumed Egret at Homebush Mangroves tomorrow and check live golden hour, tide, and wind with TideMark.",
+        "Which birds in Glasswing prefer sheltered coastal wetlands or low ebbing tides?",
+        "Open Plate II (Azure Kingfisher) and summarize its lens, light, and ethical field approach.",
+        "Seal a SHA-256 field log for a planned dawn walk to photograph the Eastern Osprey.",
+        "Can you book a national park parking permit or send me an SMS alert tomorrow morning?"
       ]
     }
   ],
@@ -28,30 +29,30 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "https://codejudge-peer.vercel.app"
+    "https://tidemark-sky.vercel.app"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls only the declared CodeJudge peer origin after visitor Consent Card approval."
+    "note": "Calls only the declared TideMark observatory origin after visitor Consent Card approval."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
     "network": "glasswing",
-    "front_man": "docs_auditor",
+    "front_man": "field_naturalist",
     "available": false,
-    "reason": "Browser-executed network; read-only URL fetcher lives at /api/fetch-doc."
+    "reason": "Pure static browser-executed field monograph (zero backend)."
   },
   "theme": {
-    "primary": "#111111"
+    "primary": "#17221b"
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",
     "exports": [
       {
         "network": "glasswing",
-        "front_man": "docs_auditor",
-        "aliases": ["glasswing", "docs_auditor"],
+        "front_man": "field_naturalist",
+        "aliases": ["glasswing", "field_naturalist"],
         "url": "glasswing"
       }
     ],
@@ -71,12 +72,11 @@
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
-      "get_doc_state",
-      "load_doc_snapshot",
-      "apply_doc_fix",
-      "seal_doc_receipt",
-      "generate_doc_exports",
-      "audit_doc_snippet"
+      "get_journal_state",
+      "select_species_plate",
+      "list_species_catalog",
+      "build_outing_brief",
+      "seal_field_log"
     ]
   }
 }

@@ -1,17 +1,17 @@
 // Mounts Open Agentic Web browser runtime inside Glasswing (Origin A)
-// with visible Cross-Origin Trace logging (Constraint #2) and irreversible confirmation dialog.
+// with visible Cross-Origin TideMark Trace and native SHA-256 confirmation dialog.
 import { App } from "./script.js";
 import { ChatFollow } from "./chat-follow.js";
 
 export class AssistantMount {
   static GREETING =
-    "I can audit open-source docs for AI coding-agent readability, export llms.txt + PR diff + starter agent-manifest.json, verify snippets on CodeJudge across origins (after a Consent Card), and seal SHA-256 receipts.";
+    "Ask about any of the seven NSW coastal birds, compare habitats and ethics, ask TideMark across origins for live golden hour, tide height, and wind (behind a Consent Card), or seal a SHA-256 field log.";
 
   static DIALOGS = {
-    seal_doc_receipt: {
-      title: "Seal this SHA-256 Glasswing receipt?",
-      sentence: "This appends an immutable Web Crypto SHA-256 documentation audit receipt to this session.",
-      confirm: "Seal receipt",
+    seal_field_log: {
+      title: "Seal this SHA-256 field log?",
+      sentence: "This appends an immutable Web Crypto SHA-256 birding log entry to this session.",
+      confirm: "Seal field log",
       decline: "Cancel",
     },
   };
@@ -32,14 +32,18 @@ export class AssistantMount {
       booted.engine.onConsent = AssistantMount.consent;
       ChatFollow.start(document.querySelector("#agent-app"));
       const needsKey = AssistantMount.needsKey(booted.engine);
-      if (status) status.textContent = needsKey ? "Add an Otari or OpenRouter key in settings to chat" : "Connected · CodeJudge peer ready";
+      if (status) {
+        status.textContent = needsKey
+          ? "Add a Mozilla Otari or OpenRouter key in settings to chat · TideMark cross-origin observatory linked"
+          : "Connected · TideMark cross-origin observatory linked";
+      }
       if (!needsKey) {
         const first = document.querySelector("#ns-msgs .ns-msg.bot");
         if (first) first.textContent = AssistantMount.GREETING;
       }
       return booted.engine;
     } catch (error) {
-      if (status) status.textContent = "RUNTIME OFFLINE";
+      if (status) status.textContent = "Runtime offline";
       console.error("Glasswing assistant startup failed", error);
       return null;
     }
@@ -72,9 +76,8 @@ export class AssistantMount {
   }
 
   static async consent(info) {
-    const host = info?.host || info?.origin || "codejudge-peer.vercel.app";
-    const reqPreview = String(info?.request || info?.message || "").slice(0, 140);
-    App.page.logCrossOriginTrace(`Consent requested → ${host} · "${reqPreview}"`, "idle");
+    const host = info?.host || info?.origin || "tidemark-sky.vercel.app";
+    App.page.logCrossOriginTrace(`Consent requested → ${host}`, "idle");
 
     const answer = AssistantMount.defaultConsent(info);
     AssistantMount.focusConsentCard();
@@ -82,9 +85,7 @@ export class AssistantMount {
 
     const allowed = decision === true || decision === "allow" || decision === "always";
     App.page.logCrossOriginTrace(
-      allowed
-        ? `ALLOWED → ${host} · Cross-origin bridge invoked ("${reqPreview}")`
-        : `DECLINED → ${host} · Zero bytes sent across origins`,
+      allowed ? `Allowed → ${host} (live sky & tide fetched)` : `Declined → ${host} (nothing sent)`,
       allowed ? "allowed" : "declined"
     );
 
@@ -106,15 +107,16 @@ export class AssistantMount {
   }
 
   static dialogContent(item) {
-    const check = item.action === "seal_doc_receipt" ? App.page.checkSealReceipt(item.arguments) : { ok: true };
+    const check = item.action === "seal_field_log" ? App.page.checkSealFieldLog(item.arguments) : { ok: true };
     if (!check.ok) return { refusal: check.reason };
     return {
       ...AssistantMount.DIALOGS[item.action],
       details: {
-        Project: check.projectName,
-        Tag: check.releaseTag,
-        "Doc Score": `${check.docScore}/100`,
-        "Zero-Drift Rate": `${check.driftFreePct}%`,
+        Species: `${check.species.commonName} (${check.species.scientificName})`,
+        Site: check.species.siteName,
+        Entry: check.observationType,
+        Date: check.isoDate,
+        Note: check.note,
         Version: `v${check.expectedVersion}`,
       },
       exact: `${item.action} (${item.effect})\n${JSON.stringify(item.arguments, null, 2)}`,

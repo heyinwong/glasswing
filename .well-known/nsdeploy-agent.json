@@ -1,7 +1,7 @@
 {
   "protocol": "nsdeploy-agent-mcp/v1",
   "network": "glasswing",
-  "front_man": "docs_auditor",
+  "front_man": "field_naturalist",
   "available": false,
-  "reason": "Browser-executed network; read-only URL fetcher lives at /api/fetch-doc."
+  "reason": "Pure static browser-executed field monograph (zero backend)."
 }

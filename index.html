@@ -3,131 +3,84 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Glasswing — Check how AI reads your docs</title>
-  <meta name="description" content="Paste any docs URL, see where AI coding models drift, browse a full-screen optimized live HTML preview of the page, and export llms.txt, PR diff, and agent-manifest.json.">
+  <title>Glasswing — Coastal NSW Birding Monograph</title>
+  <meta name="description" content="A coastal New South Wales birding monograph illustrated with 19th-century John & Elizabeth Gould plates, paired across origins with TideMark for live NOAA golden-hour, harmonic tide, and Open-Meteo coastal weather.">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="agent-manifest" href="./agent-manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./script.js"></script>
   <script type="module" src="./site.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="shell topbar-inner">
-      <a href="#top" class="wordmark">
-        <svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true">
-          <rect width="64" height="64" rx="14" fill="#1d1d1f"/>
-          <polygon points="13,18 32,28 32,48 13,38" fill="none" stroke="#ffffff" stroke-width="4.2"/>
-          <polygon points="51,18 32,28 32,48 51,38" fill="#ffffff" fill-opacity="0.28" stroke="#ffffff" stroke-width="4.2"/>
-          <line x1="32" y1="14" x2="32" y2="52" stroke="#ffffff" stroke-width="3"/>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a href="#top" class="brand">
+        <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="14" fill="#17221b"/>
+          <path d="M32 18 C20 12, 11 22, 14 34 C16 42, 24 44, 32 36 C40 44, 48 42, 50 34 C53 22, 44 12, 32 18 Z" fill="none" stroke="#f4efe6" stroke-width="2.6"/>
+          <path d="M32 36 C26 42, 22 48, 26 51 C29 53, 32 48, 32 42 C32 48, 35 53, 38 51 C42 48, 38 42, 32 36 Z" fill="#b8502a" fill-opacity="0.88"/>
+          <line x1="32" y1="15" x2="32" y2="50" stroke="#f4efe6" stroke-width="2"/>
         </svg>
-        <span>Glasswing</span>
+        <span class="brand-name">Glasswing</span>
+        <span class="brand-sub">Coastal NSW Field Monograph</span>
       </a>
-      <a href="https://codejudge-peer.vercel.app/" id="partner-page-link" class="nav-peer" target="_blank" rel="noopener">CodeJudge ↗</a>
+      <a href="https://tidemark-sky.vercel.app/" id="partner-page-link" class="nav-peer" target="_blank" rel="noopener">TideMark Observatory ↗</a>
     </div>
   </header>
 
   <main id="top" class="shell">
-    <!-- Step 1: Spotlight URL Input -->
-    <section class="hero">
-      <h1>Do AIs read your docs right?</h1>
-      <form id="url-form" class="search-pill" autocomplete="off">
-        <label class="sr-only" for="url-input">Documentation URL</label>
-        <input id="url-input" type="text" placeholder="Paste any public docs URL…" value="https://docs.pydantic.dev/latest/concepts/models/">
-        <button id="btn-scan-url" type="submit" class="btn-primary">Check</button>
-      </form>
-      <div class="example-row">
-        <span class="hint">Try</span>
-        <div id="snapshot-bar" class="example-links" role="group" aria-label="Example docs"></div>
+    <!-- Editorial Opening Spread -->
+    <section class="folio-cover" aria-label="Introduction">
+      <div class="cover-copy">
+        <p class="folio-kicker">Folio I · New South Wales Coast</p>
+        <h1>Seven birds of the tide &amp; headland.</h1>
+        <p class="cover-lead">
+          19th-century John &amp; Elizabeth Gould plates paired with live golden-hour light, coastal tides, and wind from <a href="https://tidemark-sky.vercel.app/" target="_blank" rel="noopener">TideMark</a> on a second origin.
+        </p>
+
+        <nav class="habitat-nav" id="habitat-bar" aria-label="Filter by habitat">
+          <button type="button" class="hab-link active" data-habitat="all">All Plates (7)</button>
+          <button type="button" class="hab-link" data-habitat="coast">Coast</button>
+          <button type="button" class="hab-link" data-habitat="wetland">Wetland</button>
+          <button type="button" class="hab-link" data-habitat="woodland">Woodland</button>
+        </nav>
       </div>
-      <p id="wb-feedback" class="feedback" role="status" aria-live="polite"></p>
+
+      <figure id="hero-plate" class="hero-plate" tabindex="0" role="button" aria-label="Open Plate I: Plumed Egret">
+        <img src="./plates/plumed-egret.jpg" alt="Plumed Egret (Herodias plumiferus) — 1848 lithograph by Elizabeth Gould">
+        <figcaption>
+          <span>Plate I · Plumed Egret</span>
+          <em>Ardea plumifera · Homebush Mangroves</em>
+        </figcaption>
+      </figure>
     </section>
 
-    <!-- Step 2: Single Calm Result Card -->
-    <section id="workspace" class="card result-card" aria-label="Audit result">
-      <div class="result-head">
+    <!-- Museum Exhibition Grid -->
+    <section id="plates-gallery" class="gallery-section" aria-label="Bird plates">
+      <div id="plates-grid" class="plates-grid"></div>
+    </section>
+
+    <!-- Field Naturalist Agent & Cross-Origin TideMark Desk -->
+    <section id="assistant" class="naturalist-desk" aria-labelledby="assistant-heading">
+      <div class="desk-head">
         <div>
-          <div class="result-title-row">
-            <h2 id="doc-title" class="doc-title">Pydantic</h2>
-            <span id="pill-issues" class="pill is-bad">4 issues</span>
-            <span id="pill-models" class="pill is-neutral">2/4 AIs used old code</span>
-          </div>
-          <p id="doc-url-sub" class="doc-sub">docs.pydantic.dev/latest/concepts/models/</p>
+          <p class="folio-kicker">Open Agentic Web · Dual-Origin Planner</p>
+          <h2 id="assistant-heading">Field Naturalist</h2>
         </div>
 
-        <button type="button" id="btn-open-preview" class="btn-primary btn-lg">Open Live Preview</button>
-      </div>
-
-      <div class="tab-strip">
-        <div class="tab-links" role="tablist">
-          <button type="button" class="tab-link active" role="tab" aria-selected="true" data-tab="issues">Issues</button>
-          <button type="button" class="tab-link" role="tab" aria-selected="false" data-tab="models">AI Models</button>
-        </div>
-        <button type="button" id="btn-open-export" class="text-action">Export fixes</button>
-      </div>
-
-      <!-- View A: 4 Clean Issues -->
-      <div class="tab-panel active" id="tab-issues" role="tabpanel">
-        <div id="pins-list" class="clean-list"></div>
-      </div>
-
-      <!-- View B: 4 AI Models -->
-      <div class="tab-panel" id="tab-models" role="tabpanel" hidden>
-        <div class="models-top">
-          <span class="hint" id="run-mode-caption">Click a model to inspect its generated code.</span>
-          <button type="button" id="btn-toggle-byok" class="text-action">Run with your own key</button>
-        </div>
-
-        <div id="byok-drawer" class="byok-drawer" hidden>
-          <div class="byok-row">
-            <select id="live-provider" class="apple-input" aria-label="AI Router">
-              <option value="otari" selected>Mozilla Otari</option>
-              <option value="openrouter">OpenRouter</option>
-            </select>
-            <input id="live-key" class="apple-input" type="password" placeholder="Paste API key (browser only)" autocomplete="off">
-            <button type="button" id="btn-run-live" class="btn-primary">Run</button>
-          </div>
-          <div id="model-checklist" class="model-checks"></div>
-          <p id="live-progress" class="hint-line" role="status"></p>
-        </div>
-
-        <div class="table-wrap">
-          <table class="model-table">
-            <thead>
-              <tr>
-                <th>Model</th>
-                <th>Code</th>
-                <th>Install</th>
-                <th>Cited Docs</th>
-              </tr>
-            </thead>
-            <tbody id="matrix-body"></tbody>
-          </table>
-        </div>
-
-        <div class="code-card">
-          <div class="code-card-head">
-            <span id="inspect-model-label" class="code-title">Qwen3.8 Flash · Core API</span>
-            <div id="inspect-task-tabs" class="mini-seg" role="tablist"></div>
-          </div>
-          <pre id="inspect-code" class="code-body"></pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- Step 3: Minimal Open Agentic Web Assistant + Cross-Origin CodeJudge -->
-    <section id="assistant" class="card assistant-card" aria-labelledby="assistant-heading">
-      <div class="assistant-head">
-        <div class="assistant-meta">
-          <h2 id="assistant-heading" class="section-h2">Assistant</h2>
-          <span id="xorigin-trace" class="trace-pill" aria-live="polite">
-            <span class="trace-dot" aria-hidden="true"></span>
-            <span id="trace-line">CodeJudge peer ready</span>
+        <div class="desk-right">
+          <span id="xorigin-trace" class="trace-tag" aria-live="polite">
+            <i class="trace-dot" aria-hidden="true"></i>
+            <span id="trace-line">TideMark peer ready</span>
           </span>
+          <button type="button" id="btn-plan-dawn" class="terracotta-link">Plan tomorrow's dawn walk →</button>
         </div>
-        <button type="button" id="btn-ask-peer" class="text-action">Ask CodeJudge ↗</button>
       </div>
-      <p id="assistant-status" class="sr-only" role="status">Connecting…</p>
+
+      <p id="assistant-status" class="desk-sub" role="status">Connecting…</p>
 
       <div id="agent-app">
         <div data-ns-slot="header"></div>
@@ -138,57 +91,48 @@
         <div data-ns-slot="settings"></div>
       </div>
 
-      <div id="receipts-wrap" class="receipts-wrap" hidden>
-        <div class="hint" style="margin-top:14px;">Saved SHA-256 receipts</div>
-        <div id="receipts-list" class="receipts-list"></div>
+      <div id="logs-wrap" class="logs-wrap" hidden>
+        <p class="folio-kicker" style="margin:20px 0 8px;">Sealed SHA-256 Field Logs</p>
+        <div id="logs-list" class="logs-list"></div>
       </div>
     </section>
   </main>
 
-  <!-- FULL-SCREEN LIVE OPTIMIZED HTML BROWSER POPUP -->
-  <dialog id="preview-dialog" class="preview-dialog" aria-label="Live optimized webpage preview">
-    <div class="browser-chrome">
-      <button type="button" id="btn-close-preview" class="chrome-close" aria-label="Close preview">✕ Close</button>
+  <!-- Full-Screen Archival Monograph Plate Sheet -->
+  <dialog id="plate-dialog" class="plate-dialog" aria-labelledby="sheet-title">
+    <button type="button" id="btn-close-sheet" class="sheet-close" aria-label="Close plate">✕</button>
+    <div class="sheet-spread">
+      <div class="sheet-art">
+        <img id="sheet-img" src="" alt="">
+        <p id="sheet-inscription" class="sheet-inscription"></p>
+      </div>
+      <div class="sheet-text">
+        <p id="sheet-kicker" class="folio-kicker">Plate II · Wetland</p>
+        <h2 id="sheet-title" class="sheet-title">Azure Kingfisher</h2>
+        <p id="sheet-latin" class="sheet-latin">Ceyx azureus</p>
+        <p id="sheet-note" class="sheet-note"></p>
 
-      <div class="chrome-url" id="frame-url-label">docs.pydantic.dev/latest/concepts/models/</div>
+        <dl class="field-ledger">
+          <div><dt>Location</dt><dd id="sheet-site"></dd></div>
+          <div><dt>Light</dt><dd id="sheet-light"></dd></div>
+          <div><dt>Tide</dt><dd id="sheet-tide"></dd></div>
+          <div><dt>Wind limit</dt><dd id="sheet-wind"></dd></div>
+          <div><dt>Optics</dt><dd id="sheet-optics"></dd></div>
+        </dl>
 
-      <div class="chrome-right">
-        <div class="segmented" role="group" aria-label="HTML mode">
-          <button type="button" class="seg-btn active" id="btn-mode-after">Optimized</button>
-          <button type="button" class="seg-btn" id="btn-mode-before">Original</button>
+        <p id="sheet-ethics" class="ethics-note"></p>
+
+        <div class="sheet-actions">
+          <button type="button" id="btn-sheet-tidemark" class="btn-terracotta">Check live sun &amp; tide on TideMark →</button>
+          <a id="sheet-open-peer" href="https://tidemark-sky.vercel.app/" target="_blank" rel="noopener" class="quiet-link">Open TideMark chart ↗</a>
         </div>
-        <button type="button" id="btn-preview-export" class="btn-soft">Export</button>
       </div>
     </div>
-
-    <iframe
-      id="doc-iframe"
-      class="full-frame"
-      sandbox="allow-same-origin"
-      title="Full-screen live documentation preview"
-    ></iframe>
   </dialog>
 
-  <!-- CLEAN EXPORT MODAL (llms.txt · PR Diff · agent-manifest.json) -->
-  <dialog id="export-dialog" class="export-dialog" aria-labelledby="export-title">
-    <div class="dialog-head">
-      <h2 id="export-title" class="section-h2">Export Fixes</h2>
-      <button type="button" id="btn-close-export" class="icon-close" aria-label="Close">✕</button>
-    </div>
-    <div class="dialog-bar">
-      <div id="export-switcher" class="mini-seg" role="group" aria-label="Export file">
-        <button type="button" class="mini-btn active" data-export="llmsTxt">llms.txt</button>
-        <button type="button" class="mini-btn" data-export="prDiff">PR Diff</button>
-        <button type="button" class="mini-btn" data-export="agentManifest">agent-manifest.json</button>
-      </div>
-      <button type="button" id="btn-copy-export" class="btn-primary btn-sm">Copy</button>
-    </div>
-    <pre id="export-code" class="export-pre"></pre>
-  </dialog>
-
-  <footer class="footer">
-    <div class="shell footer-inner">
-      <span>Glasswing · <a href="./agent-manifest.json" id="manifest-link" target="_blank" rel="noopener">agent-manifest.json</a></span>
+  <footer class="colophon">
+    <div class="shell colophon-inner">
+      <span>Plates: Elizabeth Gould &amp; H. C. Richter for John Gould, <em>The Birds of Australia</em> (1840–1848), Public Domain via Wikimedia Commons · <a href="./agent-manifest.json" id="manifest-link" target="_blank" rel="noopener">agent-manifest.json</a></span>
       <code id="network-url-display">./glasswing</code>
     </div>
   </footer>

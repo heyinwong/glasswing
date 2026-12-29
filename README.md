@@ -1,23 +1,23 @@
-# Glasswing — Open-Source Docs AI Readability & Multi-Model Drift Auditor
+# Glasswing — Coastal NSW Birding Monograph
 
-**Glasswing** is a dual-origin **Open Agentic Website** (MVP Profile 0.3) that audits any public open-source documentation URL for AI coding-agent readability, draws numbered annotation boxes directly onto a sandboxed real-HTML preview of the page, benchmarks models across Mozilla Otari or OpenRouter (BYOK), and exports three ready-to-use files:
-1. **`llms.txt`**
-2. **Documentation PR Diff (`PATCH.diff`)**
-3. **Open Agentic Web `agent-manifest.json`** starter config
+**Glasswing** is a 100% static, browser-native **Open Agentic Website** (MVP Profile 0.3, Origin A) illustrated with 19th-century John & Elizabeth Gould lithographs (*The Birds of Australia*, 1840–1848, Public Domain) and paired across origins with **TideMark** (`https://tidemark-sky.vercel.app/`).
 
 ## Dual-Origin Architecture
 ```text
 Origin A · Glasswing (https://glasswing-web.vercel.app)
-  ├── /api/fetch-doc.mjs       (SSRF-guarded read-only HTML + llms.txt + robots.txt fetcher)
-  ├── Sandboxed Real HTML      (<iframe sandbox="allow-same-origin" srcdoc> with direct DOM boxes)
-  ├── Multi-Model Matrix       (Install · API · Zero Drift · Docs Cited; Otari/OpenRouter BYOK)
-  └── docs_auditor + export_architect
+  ├── 7 Curated NSW Bird Plates (Elizabeth & John Gould, Public Domain)
+  ├── Field Monograph Sheet     (habitat, optics, wind/tide thresholds, wildlife ethics)
+  ├── 2-Agent Network           (field_naturalist + outing_planner)
+  └── SHA-256 Field Log         (Web Crypto seal behind confirmation + expectedVersion)
             │
-            │  Browser Consent Card (<140 chars) + Visible Peer Trace
+            │  Browser Consent Card (<140 chars: stationId, coords, date)
             ▼
-Origin B · CodeJudge (https://codejudge-peer.vercel.app)
-  └── Independent spec-grounded code verifier (C1–C5, callerOrigins: ["*"])
+Origin B · TideMark (https://tidemark-sky.vercel.app/tidemark)
+  ├── In-browser NOAA Solar Arc (sunrise, sunset, civil twilight, golden hour)
+  ├── Harmonic Tide Model       (M2/S2/K1 tidal extrema & dawn mudflat exposure)
+  └── Live Open-Meteo Forecast  (real-time cloud cover %, wind km/h, temperature)
 ```
 
-## License
-MIT (browser runtime in `runtime/` is Apache-2.0 from Cognizant AI Labs `agentic-web`).
+## Attribution & License
+- Lithograph plates: Elizabeth Gould (1804–1841) & H. C. Richter for John Gould, *The Birds of Australia* (1840–1848), Public Domain via Wikimedia Commons.
+- Code: MIT (browser runtime in `runtime/` is Apache-2.0 from Cognizant AI Labs `agentic-web`).
