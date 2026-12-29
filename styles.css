@@ -197,6 +197,8 @@ dialog.plate-dialog::backdrop { background: rgba(23, 34, 27, 0.48); backdrop-fil
   font-size: 14px; cursor: pointer;
 }
 .sheet-close:hover { background: var(--ink); color: var(--paper); }
+.sheet-close:focus { outline: none; }
+.sheet-close:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
 
 .sheet-spread {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

@@ -10,7 +10,7 @@ export function registerActions(registry) {
     effect: "read",
     availability: "local-only",
     parameters: { type: "object", properties: {} },
-    handler: async () => App.page.getState(),
+    execute: async () => App.page.getState(),
   });
 
   registry.register({
@@ -25,7 +25,7 @@ export function registerActions(registry) {
       },
       required: ["speciesId"],
     },
-    handler: async (args) => App.page.selectSpecies(args?.speciesId, false),
+    execute: async (args) => App.page.selectSpecies(args?.speciesId, false),
   });
 
   registry.register({
@@ -39,7 +39,7 @@ export function registerActions(registry) {
         habitat: { type: "string", enum: ["all", "coast", "wetland", "woodland"] },
       },
     },
-    handler: async (args = {}) => {
+    execute: async (args = {}) => {
       const h = String(args.habitat || "all").toLowerCase();
       const items = h === "all" ? SPECIES_PLATES : SPECIES_PLATES.filter((s) => s.habitat === h);
       return {
@@ -74,7 +74,7 @@ export function registerActions(registry) {
       },
       required: ["speciesId"],
     },
-    handler: async (args = {}) => {
+    execute: async (args = {}) => {
       const species = findSpecies(args.speciesId);
       const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(String(args.isoDate || "")) ? args.isoDate : App.page.targetDate;
       return buildOutingBrief({ species, isoDate });
@@ -97,6 +97,6 @@ export function registerActions(registry) {
       },
       required: ["speciesId", "observationType", "note", "expectedVersion"],
     },
-    handler: async (args) => App.page.sealFieldLog(args),
+    execute: async (args) => App.page.sealFieldLog(args),
   });
 }

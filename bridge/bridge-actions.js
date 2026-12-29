@@ -14,7 +14,7 @@ export function registerActions(registry) {
         habitat: { type: "string", enum: ["all", "coast", "wetland", "woodland"] },
       },
     },
-    handler: async (args = {}) => {
+    execute: async (args = {}) => {
       const h = String(args.habitat || "all").toLowerCase();
       const items = h === "all" ? SPECIES_PLATES : SPECIES_PLATES.filter((s) => s.habitat === h);
       return {
@@ -48,7 +48,7 @@ export function registerActions(registry) {
       },
       required: ["speciesId"],
     },
-    handler: async (args = {}) => {
+    execute: async (args = {}) => {
       const species = findSpecies(args.speciesId);
       const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(String(args.isoDate || "")) ? args.isoDate : new Date().toISOString().slice(0, 10);
       return buildOutingBrief({ species, isoDate });
