@@ -1,4 +1,4 @@
-# DocsLens network (Origin A — calls 2nd-origin CodeJudge peer after Consent Card).
+# Glasswing network (Origin A — calls 2nd-origin CodeJudge peer after Consent Card).
 {
     "metadata": {
         "description": "Audit open-source documentation URLs for AI coding-agent readability, benchmark multi-model API accuracy and version drift, export llms.txt + PR diff + Open Agentic Web agent-manifest.json, verify code snippets across origins with CodeJudge, and seal SHA-256 receipts.",
@@ -6,7 +6,7 @@
             "Audit the active docs page and summarize where coding models drift.",
             "Ask CodeJudge on the peer origin to verify our model code against the extracted version and forbidden API spec.",
             "Generate llms.txt, PR diff, and starter agent-manifest.json for the active docs.",
-            "Seal a SHA-256 DocsLens receipt tagged post-fix-verified.",
+            "Seal a SHA-256 Glasswing receipt tagged post-fix-verified.",
             "Can you open a GitHub pull request directly on the upstream docs repository?"
         ]
     },
@@ -27,7 +27,7 @@
 
     "commondefs": {
         "replacement_strings": {
-            "site_name": "DocsLens",
+            "site_name": "Glasswing",
 
             "grounding_rules": """
 Facts come only from website_* tool results and from this conversation.

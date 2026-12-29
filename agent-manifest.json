@@ -1,10 +1,10 @@
 {
-  "brand": "DocsLens",
+  "brand": "Glasswing",
   "networks": [
     {
-      "name": "docslens",
+      "name": "glasswing",
       "front_man": "docs_auditor",
-      "hocon": "./docslens.network.json",
+      "hocon": "./glasswing.network.json",
       "description": "Audit open-source documentation URLs for AI coding-agent readability, inspect annotated real HTML previews, benchmark multi-model API accuracy, export llms.txt + PR diff + starter agent-manifest.json, and cross-verify snippets via CodeJudge.",
       "tags": [
         "agentified-website",
@@ -17,7 +17,7 @@
         "Audit the active docs page and summarize where coding models drift.",
         "Ask CodeJudge on the peer origin to verify our model code against the extracted version and forbidden API spec.",
         "Generate llms.txt, PR diff, and starter agent-manifest.json for the active docs.",
-        "Seal a SHA-256 DocsLens receipt tagged post-fix-verified.",
+        "Seal a SHA-256 Glasswing receipt tagged post-fix-verified.",
         "Can you open a GitHub pull request directly on the upstream docs repository?"
       ]
     }
@@ -37,7 +37,7 @@
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
-    "network": "docslens",
+    "network": "glasswing",
     "front_man": "docs_auditor",
     "available": false,
     "reason": "Browser-executed network; read-only URL fetcher lives at /api/fetch-doc."
@@ -49,10 +49,10 @@
     "protocol": "nsdeploy-link/v1",
     "exports": [
       {
-        "network": "docslens",
+        "network": "glasswing",
         "front_man": "docs_auditor",
-        "aliases": ["docslens", "docs_auditor"],
-        "url": "docslens"
+        "aliases": ["glasswing", "docs_auditor"],
+        "url": "glasswing"
       }
     ],
     "imports": [],

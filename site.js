@@ -1,4 +1,4 @@
-// Mounts Open Agentic Web browser runtime inside DocsLens (Origin A)
+// Mounts Open Agentic Web browser runtime inside Glasswing (Origin A)
 // with visible Cross-Origin Trace logging (Constraint #2) and irreversible confirmation dialog.
 import { App } from "./script.js";
 import { ChatFollow } from "./chat-follow.js";
@@ -9,7 +9,7 @@ export class AssistantMount {
 
   static DIALOGS = {
     seal_doc_receipt: {
-      title: "Seal this SHA-256 DocsLens receipt?",
+      title: "Seal this SHA-256 Glasswing receipt?",
       sentence: "This appends an immutable Web Crypto SHA-256 documentation audit receipt to this session.",
       confirm: "Seal receipt",
       decline: "Cancel",
@@ -40,7 +40,7 @@ export class AssistantMount {
       return booted.engine;
     } catch (error) {
       if (status) status.textContent = "RUNTIME OFFLINE";
-      console.error("DocsLens assistant startup failed", error);
+      console.error("Glasswing assistant startup failed", error);
       return null;
     }
   }

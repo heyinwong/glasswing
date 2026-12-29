@@ -1,5 +1,5 @@
-// Read-only cross-origin bridge actions shared by DocsLens (callerOrigins: ["*"]).
-import { evaluateDocSignals, generateExports } from "../js/docslens-engine.js";
+// Read-only cross-origin bridge actions shared by Glasswing (callerOrigins: ["*"]).
+import { evaluateDocSignals, generateExports } from "../js/glasswing-engine.js";
 
 class BridgeActions {
   static EVERY_SITE = ["*"];

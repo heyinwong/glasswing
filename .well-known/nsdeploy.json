@@ -2,13 +2,13 @@
   "protocol": "nsdeploy-link/v1",
   "exports": [
     {
-      "network": "docslens",
+      "network": "glasswing",
       "front_man": "docs_auditor",
       "aliases": [
-        "docslens",
+        "glasswing",
         "docs_auditor"
       ],
-      "url": "docslens"
+      "url": "glasswing"
     }
   ],
   "imports": [],

@@ -1,4 +1,4 @@
-// DocsLens Core Engine:
+// Glasswing Core Engine:
 // 1. Real HTML DOM Annotator (injects crisp numbered boxes directly onto fetched doc HTML)
 // 2. 3-Artifact Exporter: llms.txt · Docs PR Diff · Open Agentic Web agent-manifest.json
 // 3. Deterministic 4-Metric Coding Accuracy Scorer (Install · API · Zero Drift · Docs Cited)
@@ -403,8 +403,8 @@ export async function runLiveDocBench({ apiKey, provider = "otari", models = DEF
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${apiKey.trim()}`,
-              "HTTP-Referer": typeof window !== "undefined" ? window.location.origin : "https://docslens.vercel.app",
-              "X-Title": "DocsLens",
+              "HTTP-Referer": typeof window !== "undefined" ? window.location.origin : "https://glasswing.vercel.app",
+              "X-Title": "Glasswing",
             },
             body: JSON.stringify({
               model: m.id,
@@ -449,7 +449,7 @@ export async function sha256Hex(payload) {
 
 export async function buildDocReceipt({ docProfile, signals, matrix, releaseTag }) {
   const body = {
-    schema: "docslens/readability-receipt/v1",
+    schema: "glasswing/readability-receipt/v1",
     issuedAt: new Date().toISOString(),
     projectName: docProfile.projectName,
     url: docProfile.url,

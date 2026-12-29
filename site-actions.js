@@ -1,6 +1,6 @@
-// Site actions for DocsLens (Origin A).
+// Site actions for Glasswing (Origin A).
 import { App } from "./script.js";
-import { evaluateDocSignals, generateExports } from "./js/docslens-engine.js";
+import { evaluateDocSignals, generateExports } from "./js/glasswing-engine.js";
 
 function auditRawSnippet({ projectName = "Submitted Docs", docSnippet = "" } = {}) {
   const txt = String(docSnippet || "");
@@ -25,7 +25,7 @@ class SiteActions {
   static registerActions(actions) {
     actions.register({
       name: "get_doc_state",
-      description: "Read the active DocsLens state: version, active URL, doc signals, extracted expectedSpec, multi-model accuracy matrix, sanitized <140-char peerVerifySummary for CodeJudge, partner link, and sealed receipts.",
+      description: "Read the active Glasswing state: version, active URL, doc signals, extracted expectedSpec, multi-model accuracy matrix, sanitized <140-char peerVerifySummary for CodeJudge, partner link, and sealed receipts.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: () => App.page.getState(),
@@ -56,7 +56,7 @@ class SiteActions {
 
     actions.register({
       name: "seal_doc_receipt",
-      description: "Irreversibly seal an append-only Web Crypto SHA-256 DocsLens audit receipt. Call website_get_doc_state in the same turn for expectedVersion. The browser asks the visitor to confirm first.",
+      description: "Irreversibly seal an append-only Web Crypto SHA-256 Glasswing audit receipt. Call website_get_doc_state in the same turn for expectedVersion. The browser asks the visitor to confirm first.",
       effect: "irreversible",
       inputSchema: {
         type: "object",

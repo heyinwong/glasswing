@@ -1,6 +1,6 @@
 {
   "protocol": "nsdeploy-agent-mcp/v1",
-  "network": "docslens",
+  "network": "glasswing",
   "front_man": "docs_auditor",
   "available": false,
   "reason": "Browser-executed network; read-only URL fetcher lives at /api/fetch-doc."

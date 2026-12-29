@@ -1,7 +1,7 @@
 {
   "headers": [
     { "source": "/agent-manifest.json", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] },
-    { "source": "/docslens.network.json", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] },
+    { "source": "/glasswing.network.json", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] },
     { "source": "/links.json", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] },
     { "source": "/agent-mcp.json", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] },
     { "source": "/.well-known/(.*)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] },

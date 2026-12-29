@@ -14,7 +14,7 @@ import {
   generateExports,
   resolveRouterUrl,
   scoreCodeAnswer,
-} from "../js/docslens-engine.js";
+} from "../js/glasswing-engine.js";
 import { App } from "../script.js";
 import { registerActions as regSite } from "../site-actions.js";
 import { registerActions as regBridge } from "../bridge/bridge-actions.js";
@@ -90,7 +90,7 @@ test("manifest, site actions, bridge, peer summary length, and SHA-256 confirmat
 
   const dlg = AssistantMount.dialogContent({
     action: "seal_doc_receipt",
-    origin: "https://docslens.vercel.app",
+    origin: "https://glasswing.vercel.app",
     effect: "irreversible",
     arguments: { projectName: "Pydantic", releaseTag: "post-fix-verified", expectedVersion: st.version },
   });

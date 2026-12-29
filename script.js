@@ -1,4 +1,4 @@
-// DocsLens page controller (Origin A).
+// Glasswing page controller (Origin A).
 import { DOC_SNAPSHOTS, DOC_SNAPSHOT_LIST } from "./js/doc-snapshots.js";
 import {
   DEFAULT_MODELS,
@@ -9,7 +9,7 @@ import {
   evaluateDocSignals,
   generateExports,
   runLiveDocBench,
-} from "./js/docslens-engine.js";
+} from "./js/glasswing-engine.js";
 
 const ALLOWED_TAGS = ["pre-pr-audit", "v2-migration", "post-fix-verified"];
 
@@ -42,7 +42,7 @@ function highlightCodeCell(text, docProfile) {
   return safe.replace(rx, (m) => `<span class="${map.get(m.toLowerCase()) || "hl-good"}">${m}</span>`);
 }
 
-class DocsLensPage {
+class GlasswingPage {
   constructor() {
     this.version = 1;
     this.snapshotId = "pydantic";
@@ -84,7 +84,7 @@ class DocsLensPage {
 
     const netEl = document.querySelector("#network-url-display");
     if (netEl && typeof window !== "undefined") {
-      netEl.textContent = new URL("docslens", window.location.href).href;
+      netEl.textContent = new URL("glasswing", window.location.href).href;
     }
 
     document.querySelector("#url-form")?.addEventListener("submit", async (e) => {
@@ -641,7 +641,7 @@ class DocsLensPage {
 }
 
 export class App {
-  static page = new DocsLensPage();
+  static page = new GlasswingPage();
 }
 
 if (typeof window !== "undefined") {
