@@ -5,13 +5,13 @@ import { ChatFollow } from "./chat-follow.js";
 
 export class AssistantMount {
   static GREETING =
-    "Ask about any of the seven NSW coastal birds, compare habitats and ethics, ask TideMark across origins for live golden hour, tide height, and wind (behind a Consent Card), or seal a SHA-256 field log.";
+    "Ask which guided NSW bird walk fits tomorrow's light, tide, and wind — I check live conditions on TideMark after you approve, and can seal a demo SHA-256 walk pass (no payment collected).";
 
   static DIALOGS = {
     seal_field_log: {
-      title: "Seal this SHA-256 field log?",
-      sentence: "This appends an immutable Web Crypto SHA-256 birding log entry to this session.",
-      confirm: "Seal field log",
+      title: "Confirm this demo dawn walk pass?",
+      sentence: "No payment is collected online (demo reservation). This seals an immutable SHA-256 pass in this session.",
+      confirm: "Confirm pass",
       decline: "Cancel",
     },
   };
@@ -31,13 +31,29 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       ChatFollow.start(document.querySelector("#agent-app"));
-      const needsKey = AssistantMount.needsKey(booted.engine);
-      if (status) {
-        status.textContent = needsKey
-          ? "Add a Mozilla Otari or OpenRouter key in settings to chat · TideMark cross-origin observatory linked"
-          : "Connected · TideMark cross-origin observatory linked";
+      const syncConnectButton = () => {
+        const needsKey = AssistantMount.needsKey(booted.engine);
+        const btn = document.querySelector("#btn-connect-ai");
+        const lbl = document.querySelector("#btn-connect-label");
+        if (btn) btn.classList.toggle("is-ready", !needsKey);
+        if (lbl) lbl.textContent = needsKey ? "Connect AI" : "AI Ready";
+        if (!needsKey) {
+          const drawer = document.querySelector("#ai-settings-drawer");
+          if (drawer) drawer.open = false;
+        }
+        if (status) {
+          status.textContent = needsKey
+            ? "Connect an AI key in AI model settings to chat."
+            : "Connected · TideMark observatory linked";
+        }
+      };
+      syncConnectButton();
+      // Observe header badge changes so top-right "Connect AI" button updates live when visitor saves a key!
+      const appEl = document.querySelector("#agent-app");
+      if (appEl && typeof MutationObserver !== "undefined") {
+        new MutationObserver(syncConnectButton).observe(appEl, { childList: true, subtree: true, characterData: true });
       }
-      if (!needsKey) {
+      if (!AssistantMount.needsKey(booted.engine)) {
         const first = document.querySelector("#ns-msgs .ns-msg.bot");
         if (first) first.textContent = AssistantMount.GREETING;
       }

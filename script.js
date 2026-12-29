@@ -1,4 +1,4 @@
-// Glasswing page controller (Origin A — Coastal NSW Birding Monograph).
+// Glasswing page controller (Origin A — Guided Coastal NSW Birding & Photo Walks).
 import {
   SPECIES_PLATES,
   buildFieldLogEntry,
@@ -40,6 +40,19 @@ class GlasswingPage {
       netEl.textContent = new URL("glasswing", window.location.href).href;
     }
 
+    // Top-right Login-style Connect AI button
+    document.querySelector("#btn-connect-ai")?.addEventListener("click", () => {
+      this.openAiSettings();
+    });
+
+    // Direct Hero Spotlight Ask Bar
+    document.querySelector("#hero-ask-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = document.querySelector("#hero-ask-input")?.value?.trim();
+      const prompt = q || `Which guided birding walk has the calmest wind tomorrow (${this.targetDate})? Check live sun, tide & wind via TideMark.`;
+      this.submitOrPromptConcierge(prompt);
+    });
+
     document.querySelectorAll("#habitat-bar .hab-link").forEach((b) => {
       b.addEventListener("click", () => {
         this.activeHabitat = b.dataset.habitat || "all";
@@ -66,26 +79,85 @@ class GlasswingPage {
 
     document.querySelector("#btn-sheet-tidemark")?.addEventListener("click", () => {
       document.querySelector("#plate-dialog")?.close();
-      this.fillTideMarkPrompt(this.activeSpecies);
+      const sp = this.activeSpecies;
+      const prompt = `Check live golden hour, tide & wind on TideMark for ${sp.commonName} (${sp.siteName}) on ${this.targetDate}, and tell me if tomorrow's A$${sp.walkPriceAud} dawn walk is a Go.`;
+      this.submitOrPromptConcierge(prompt);
     });
 
-    document.querySelector("#btn-plan-dawn")?.addEventListener("click", () => {
-      this.fillTideMarkPrompt(this.activeSpecies);
+    document.querySelector("#btn-toggle-reserve")?.addEventListener("click", () => {
+      const form = document.querySelector("#demo-book-form");
+      if (form) {
+        form.hidden = !form.hidden;
+        if (!form.hidden) document.querySelector("#book-name")?.focus();
+      }
+    });
+
+    document.querySelector("#book-guests")?.addEventListener("change", () => this.updateDemoTotal());
+
+    document.querySelector("#demo-book-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.querySelector("#book-name")?.value?.trim();
+      const guests = Number(document.querySelector("#book-guests")?.value || 1);
+      if (!name) return;
+      const res = await this.sealFieldLog({
+        speciesId: this.activeSpecies.id,
+        observationType: "planned-walk",
+        guests,
+        note: `Demo dawn pass for ${name} (${guests} guest${guests > 1 ? "s" : ""})`,
+        expectedVersion: this.version,
+      });
+      const out = document.querySelector("#sheet-book-result");
+      if (out && res.ok) {
+        out.hidden = false;
+        out.textContent = `Demo Pass ${res.log.logId} confirmed (A$${res.log.totalAud} pay on arrival · SHA-256 ${res.log.sha256.slice(0, 14)}…).`;
+        const form = document.querySelector("#demo-book-form");
+        if (form) form.hidden = true;
+      }
     });
 
     this.renderGallery();
     this.renderLogs();
   }
 
-  fillTideMarkPrompt(species) {
-    const prompt = `Plan a dawn field walk for ${species.commonName} (${species.siteName}) on ${this.targetDate}, and ask TideMark across origins for live golden hour, coastal tide height, and wind.`;
+  isAiReady() {
+    const btn = document.querySelector("#btn-connect-ai");
+    return Boolean(btn?.classList.contains("is-ready"));
+  }
+
+  openAiSettings() {
+    const drawer = document.querySelector("#ai-settings-drawer");
+    if (drawer) drawer.open = true;
+    const inner = document.querySelector("#agent-app .ns-settings");
+    if (inner) inner.open = true;
+    document.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => {
+      document.querySelector("#agent-app .ns-settings-body input[type='password'], #agent-app .ns-settings-body input")?.focus();
+    }, 320);
+  }
+
+  submitOrPromptConcierge(prompt) {
     const inp = document.querySelector("#ns-input");
     if (inp) {
       inp.value = prompt;
       inp.dispatchEvent(new Event("input", { bubbles: true }));
-      inp.focus();
     }
-    document.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth" });
+    if (this.isAiReady()) {
+      document.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth" });
+      setTimeout(() => {
+        const sendBtn = document.querySelector("#ns-send, #agent-app .ns-send");
+        if (sendBtn && !sendBtn.disabled) sendBtn.click();
+        else inp?.focus();
+      }, 250);
+    } else {
+      this.openAiSettings();
+    }
+  }
+
+  updateDemoTotal() {
+    const guests = Number(document.querySelector("#book-guests")?.value || 1);
+    const total = (this.activeSpecies?.walkPriceAud || 95) * guests;
+    const el = document.querySelector("#book-total-note");
+    if (el) el.textContent = `Demo total A$${total} (pay on arrival · no payment collected · issues SHA-256 pass).`;
   }
 
   selectSpecies(speciesId, openModal = false) {
@@ -114,21 +186,26 @@ class GlasswingPage {
     }
     set("#sheet-inscription", sp.gouldInscription);
     set("#sheet-kicker", `${sp.plateNo} · ${sp.habitatLabel}`);
+    set("#sheet-price", `A$${sp.walkPriceAud} · ${sp.walkDuration} · ${sp.spotsLeft} spots`);
     set("#sheet-title", sp.commonName);
     set("#sheet-latin", sp.scientificName);
     set("#sheet-note", sp.fieldNote);
     set("#sheet-site", `${sp.siteName} (${sp.coords})`);
-    set("#sheet-light", sp.preferredLight);
-    set("#sheet-tide", sp.preferredTide);
-    set("#sheet-optics", sp.focalGuide);
-    set("#sheet-ethics", `Field ethics: ${sp.ethicsNote}`);
+    set("#sheet-tide", `${sp.preferredTide} · ${sp.preferredLight}`);
+    set("#sheet-optics", `${sp.focalGuide} · Max ${sp.maxGuests} guests`);
+
+    const form = document.querySelector("#demo-book-form");
+    if (form) form.hidden = true;
+    const out = document.querySelector("#sheet-book-result");
+    if (out) { out.hidden = true; out.textContent = ""; }
+    this.updateDemoTotal();
 
     // Live zero-key dawn window readout inside monograph sheet
     const liveBox = document.querySelector("#sheet-live-box");
     liveBox?.classList.remove("is-caution");
-    set("#sheet-live-date", `Tomorrow (${this.targetDate}) · Dawn window`);
+    set("#sheet-live-date", `Tomorrow (${this.targetDate}) · Dawn`);
     set("#sheet-live-verdict", "Checking live sky…");
-    set("#sheet-live-stats", "Loading golden hour, wind & cloud cover…");
+    set("#sheet-live-stats", "Loading golden hour, wind & cloud…");
 
     const openedId = sp.id;
     fetchSpeciesDawnSnapshot(sp, this.targetDate).then((snap) => {
@@ -175,7 +252,7 @@ class GlasswingPage {
     }
     const note = String(args.note || "").trim();
     if (!note || note.length > 160) {
-      return { ok: false, field: "note", reason: "Provide a field note (1–160 chars)." };
+      return { ok: false, field: "note", reason: "Provide a short note (1–160 chars)." };
     }
     if (args.expectedVersion !== this.version) {
       return { ok: false, field: "expectedVersion", reason: `Stale version: expected ${this.version}, got ${args.expectedVersion}.` };
@@ -184,6 +261,7 @@ class GlasswingPage {
       ok: true,
       species: sp,
       observationType: type,
+      guests: Number(args.guests || 1),
       note,
       isoDate: this.targetDate,
       expectedVersion: this.version,
@@ -197,6 +275,7 @@ class GlasswingPage {
       species: check.species,
       isoDate: check.isoDate,
       observationType: check.observationType,
+      guests: check.guests,
       note: check.note,
     });
     this.logs.unshift(entry);
@@ -221,8 +300,6 @@ class GlasswingPage {
     if (!grid) return;
     grid.replaceChildren();
 
-    // When showing "all", Plate I is already in the Hero Cover, so show Plates II..VII cleanly (5 portraits + wide Plate VII Pelican).
-    // When filtering by habitat, show every matching plate cleanly.
     const items =
       this.activeHabitat === "all"
         ? SPECIES_PLATES.slice(1)
@@ -238,17 +315,15 @@ class GlasswingPage {
 
       card.innerHTML = `
         <div class="plate-art-wrap">
-          <img src="${escapeHtml(sp.image)}" alt="${escapeHtml(sp.commonName)} (${escapeHtml(sp.scientificName)}) — 1848 Gould plate" loading="lazy">
+          <img src="${escapeHtml(sp.image)}" alt="${escapeHtml(sp.commonName)} — 1848 Gould plate" loading="lazy">
         </div>
         <div class="plate-meta">
           <div class="plate-top-line">
             <span>${escapeHtml(sp.plateNo)}</span>
-            <span>${escapeHtml(sp.habitatLabel)}</span>
+            <span class="plate-price">A$${sp.walkPriceAud}</span>
           </div>
           <h3 class="plate-name">${escapeHtml(sp.commonName)}</h3>
-          <p class="plate-latin">${escapeHtml(sp.scientificName)}</p>
-          ${isWide ? `<p class="plate-wide-note">${escapeHtml(sp.fieldNote)}</p>` : ""}
-          <p class="plate-site">${escapeHtml(sp.siteName)}</p>
+          <p class="plate-site">${escapeHtml(sp.shortPlace)}</p>
         </div>`;
 
       const open = () => this.openPlateSheet(sp.id);
@@ -273,7 +348,8 @@ class GlasswingPage {
     for (const l of this.logs) {
       const div = document.createElement("div");
       div.className = "log-item";
-      div.innerHTML = `<strong>${escapeHtml(l.logId)}</strong> · ${escapeHtml(l.commonName)} (${escapeHtml(l.observationType)}, ${escapeHtml(l.date)}) — ${escapeHtml(l.note)}<div class="log-hash">${escapeHtml(l.sha256)}</div>`;
+      const price = l.totalAud ? ` · A$${l.totalAud}` : "";
+      div.innerHTML = `<strong>${escapeHtml(l.logId)}</strong> · ${escapeHtml(l.commonName)} (${escapeHtml(l.date)}${price}) — ${escapeHtml(l.note)}<div class="log-hash">${escapeHtml(l.sha256)}</div>`;
       list.append(div);
     }
   }

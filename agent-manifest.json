@@ -5,21 +5,21 @@
       "name": "glasswing",
       "front_man": "field_naturalist",
       "hocon": "./glasswing.network.json",
-      "description": "Coastal NSW birding monograph illustrated with 19th-century John & Elizabeth Gould plates. Coordinates across origins with TideMark for live NOAA golden-hour, harmonic tide, and Open-Meteo wind forecasts, and seals SHA-256 field logs.",
+      "description": "Small-group Sydney & NSW coastal birding photo walks illustrated with 19th-century John & Elizabeth Gould plates. Grounds walk pricing, small-group availability, and ecology locally, checks live NOAA golden hour, harmonic tide, and Open-Meteo wind via TideMark on a second origin after a Consent Card, and seals demo SHA-256 dawn walk passes.",
       "tags": [
         "agentified-website",
         "natural-history",
         "birding",
+        "eco-tourism",
         "photography",
-        "editorial",
         "multi-origin"
       ],
       "sample_queries": [
-        "Plan a dawn photography walk for the Plumed Egret at Homebush Mangroves tomorrow and check live golden hour, tide, and wind with TideMark.",
-        "Which birds in Glasswing prefer sheltered coastal wetlands or low ebbing tides?",
-        "Open Plate II (Azure Kingfisher) and summarize its lens, light, and ethical field approach.",
-        "Seal a SHA-256 field log for a planned dawn walk to photograph the Eastern Osprey.",
-        "Can you book a national park parking permit or send me an SMS alert tomorrow morning?"
+        "Which guided dawn walk tomorrow has calm wind under A$120? Check live golden hour, tide, and wind with TideMark.",
+        "Which birds in Glasswing prefer sheltered wetlands or low ebbing tides, and how many spots are left?",
+        "Open Plate II (Azure Kingfisher) and summarize its walk price, lens guide, and wind threshold.",
+        "Reserve a demo dawn walk pass for 2 guests to photograph the Plumed Egret tomorrow.",
+        "Can you charge my credit card online or book a national park parking permit?"
       ]
     }
   ],

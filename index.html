@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Glasswing — Sydney &amp; NSW Birding &amp; Photography Guide</title>
-  <meta name="description" content="Find the best light, coastal tide, and wind to spot and photograph New South Wales birds. Illustrated with 19th-century John & Elizabeth Gould plates and paired with live TideMark sky & tide forecasts.">
+  <title>Glasswing — Guided Coastal Birding &amp; Photo Walks</title>
+  <meta name="description" content="Small-group Sydney & NSW coastal birding photography walks checked live against golden-hour light, tide heights, and wind via TideMark.">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="agent-manifest" href="./agent-manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,124 +25,145 @@
           <line x1="32" y1="15" x2="32" y2="50" stroke="#f4efe6" stroke-width="2"/>
         </svg>
         <span class="brand-name">Glasswing</span>
-        <span class="brand-sub">NSW Birding &amp; Photography Guide</span>
       </a>
+
       <nav class="mast-nav" aria-label="Primary">
-        <a href="#plates-gallery" class="nav-link">Birds</a>
-        <a href="#assistant" class="nav-link">Walk Planner</a>
-        <a href="https://tidemark-sky.vercel.app/" id="partner-page-link" class="nav-peer" target="_blank" rel="noopener">TideMark Sky &amp; Tide ↗</a>
+        <a href="#plates-gallery" class="nav-link">Walks</a>
+        <a href="https://tidemark-sky.vercel.app/" id="partner-page-link" class="nav-link" target="_blank" rel="noopener">TideMark ↗</a>
+        <button type="button" id="btn-connect-ai" class="ai-login-btn">
+          <i class="ai-dot" aria-hidden="true"></i>
+          <span id="btn-connect-label">Connect AI</span>
+        </button>
       </nav>
     </div>
   </header>
 
   <main id="top" class="shell">
-    <!-- Editorial Opening Spread: Plain-English Value Proposition -->
+    <!-- Crisp Editorial Hero + Direct Ask Bar -->
     <section class="folio-cover" aria-label="Introduction">
       <div class="cover-copy">
-        <p class="folio-kicker">Sydney &amp; Coastal New South Wales</p>
-        <h1>Find the best light &amp; tide to photograph coastal birds.</h1>
+        <p class="folio-kicker">Sydney &amp; Coastal NSW · Small-Group Photo Walks</p>
+        <h1>Guided dawn walks, checked against live tide &amp; wind.</h1>
         <p class="cover-lead">
-          Pick any bird below to see where to spot it around Sydney, check tomorrow's live golden-hour light, tide &amp; wind, and plan a dawn walk.
+          Ask our guide which walk works best tomorrow, or pick a bird below for live golden-hour conditions and demo booking.
         </p>
 
-        <ol class="how-steps" aria-label="How it works">
-          <li><strong>1.</strong> Pick a bird</li>
-          <li><strong>2.</strong> Check live light &amp; wind</li>
-          <li><strong>3.</strong> Plan your dawn walk</li>
-        </ol>
+        <!-- Direct Spotlight AI Bar right in the hero -->
+        <form id="hero-ask-form" class="hero-ask" autocomplete="off">
+          <label class="sr-only" for="hero-ask-input">Ask the walk concierge</label>
+          <input id="hero-ask-input" type="text" placeholder="e.g. Best calm-wind bird walk tomorrow dawn?">
+          <button type="submit" class="btn-ink-pill">Ask Guide</button>
+        </form>
 
         <nav class="habitat-nav" id="habitat-bar" aria-label="Filter by habitat">
-          <button type="button" class="hab-link active" data-habitat="all">All Birds (7)</button>
+          <button type="button" class="hab-link active" data-habitat="all">All (7)</button>
           <button type="button" class="hab-link" data-habitat="coast">Coast</button>
           <button type="button" class="hab-link" data-habitat="wetland">Wetland</button>
           <button type="button" class="hab-link" data-habitat="woodland">Woodland</button>
         </nav>
       </div>
 
-      <figure id="hero-plate" class="hero-plate" tabindex="0" role="button" aria-label="Open Plate I: Plumed Egret">
+      <figure id="hero-plate" class="hero-plate" tabindex="0" role="button" aria-label="Open Plate I: Plumed Egret dawn walk">
         <img src="./plates/plumed-egret.jpg" alt="Plumed Egret (Herodias plumiferus) — 1848 lithograph by Elizabeth Gould">
         <figcaption>
-          <span>Plate I · Plumed Egret</span>
-          <em>Click to check tomorrow's dawn window →</em>
+          <span>Plumed Egret · Homebush Mangroves</span>
+          <strong>A$95 · Dawn Walk →</strong>
         </figcaption>
       </figure>
     </section>
 
-    <!-- Museum Exhibition Grid -->
-    <section id="plates-gallery" class="gallery-section" aria-label="Bird species guide">
+    <!-- Minimalist Exhibition Grid -->
+    <section id="plates-gallery" class="gallery-section" aria-label="Guided walks">
       <div id="plates-grid" class="plates-grid"></div>
     </section>
 
-    <!-- Clean, Overlap-Free Field Guide Assistant -->
+    <!-- Clean Concierge Section (Settings tucked neatly inside collapsible drawer!) -->
     <section id="assistant" class="naturalist-desk" aria-labelledby="assistant-heading">
       <div class="desk-head">
         <div>
-          <p class="folio-kicker">Interactive Walk Planner</p>
-          <h2 id="assistant-heading">Ask the Field Guide</h2>
-          <p class="desk-lead">Ask which bird fits your schedule tomorrow — the guide checks live sun, tide, and wind from <a href="https://tidemark-sky.vercel.app/" target="_blank" rel="noopener">TideMark</a> after you approve.</p>
+          <h2 id="assistant-heading">Walk Concierge</h2>
+          <p class="desk-lead">Checks live golden hour, coastal tide &amp; wind via <a href="https://tidemark-sky.vercel.app/" target="_blank" rel="noopener">TideMark</a> before recommending or reserving a walk.</p>
         </div>
 
-        <div class="desk-right">
-          <span id="xorigin-trace" class="trace-tag" aria-live="polite">
-            <i class="trace-dot" aria-hidden="true"></i>
-            <span id="trace-line">TideMark weather &amp; tide linked</span>
-          </span>
-          <button type="button" id="btn-plan-dawn" class="terracotta-link">Plan tomorrow's dawn walk →</button>
-        </div>
+        <span id="xorigin-trace" class="trace-tag" aria-live="polite">
+          <i class="trace-dot" aria-hidden="true"></i>
+          <span id="trace-line">TideMark linked</span>
+        </span>
       </div>
 
       <p id="assistant-status" class="sr-only" role="status">Connecting…</p>
 
       <div id="agent-app" class="editorial-agent">
         <div data-ns-slot="header"></div>
-        <div data-ns-slot="agents"></div>
+        <div class="agent-tools-bar">
+          <div data-ns-slot="agents"></div>
+          <details id="ai-settings-drawer" class="assistant-settings">
+            <summary>⚙ AI model settings</summary>
+            <div data-ns-slot="settings"></div>
+          </details>
+        </div>
         <div data-ns-slot="chat"></div>
-        <div data-ns-slot="settings"></div>
       </div>
 
       <div id="logs-wrap" class="logs-wrap" hidden>
-        <p class="folio-kicker" style="margin:24px 0 8px;">Saved Field Logs (SHA-256)</p>
+        <p class="folio-kicker" style="margin:24px 0 8px;">Confirmed Demo Walk Passes (SHA-256)</p>
         <div id="logs-list" class="logs-list"></div>
       </div>
     </section>
   </main>
 
-  <!-- Full-Screen Archival Monograph Plate Sheet (with LIVE Zero-Key Dawn Window!) -->
+  <!-- Archival Monograph & Guided Walk Sheet -->
   <dialog id="plate-dialog" class="plate-dialog" aria-labelledby="sheet-title">
-    <button type="button" id="btn-close-sheet" class="sheet-close" aria-label="Close plate">✕</button>
+    <button type="button" id="btn-close-sheet" class="sheet-close" aria-label="Close">✕</button>
     <div class="sheet-spread">
       <div class="sheet-art">
         <img id="sheet-img" src="" alt="">
         <p id="sheet-inscription" class="sheet-inscription"></p>
       </div>
       <div class="sheet-text">
-        <p id="sheet-kicker" class="folio-kicker">Plate II · Wetland</p>
+        <div class="sheet-top-meta">
+          <span id="sheet-kicker" class="folio-kicker" style="margin:0;">Plate II · Wetland</span>
+          <span id="sheet-price" class="price-tag">A$110 · 2.5h</span>
+        </div>
         <h2 id="sheet-title" class="sheet-title">Azure Kingfisher</h2>
         <p id="sheet-latin" class="sheet-latin">Ceyx azureus</p>
 
-        <!-- Live Zero-Key Conditions Strip (works immediately for any visitor!) -->
+        <!-- Live Zero-Key Conditions Strip -->
         <div id="sheet-live-box" class="live-window-box">
           <div class="live-win-top">
-            <span class="live-win-label" id="sheet-live-date">Tomorrow's dawn window</span>
+            <span class="live-win-label" id="sheet-live-date">Tomorrow · Dawn window</span>
             <span class="live-win-badge" id="sheet-live-verdict">Checking live sky…</span>
           </div>
-          <p class="live-win-stats" id="sheet-live-stats">Loading sunrise, wind &amp; cloud cover…</p>
+          <p class="live-win-stats" id="sheet-live-stats">Loading golden hour, wind &amp; cloud…</p>
         </div>
 
         <p id="sheet-note" class="sheet-note"></p>
 
         <dl class="field-ledger">
           <div><dt>Where</dt><dd id="sheet-site"></dd></div>
-          <div><dt>Best light</dt><dd id="sheet-light"></dd></div>
-          <div><dt>Best tide</dt><dd id="sheet-tide"></dd></div>
+          <div><dt>Tide &amp; light</dt><dd id="sheet-tide"></dd></div>
           <div><dt>Optics</dt><dd id="sheet-optics"></dd></div>
         </dl>
 
-        <p id="sheet-ethics" class="ethics-note"></p>
+        <!-- Inline Lightweight Demo Walk Reservation (Business Impact) -->
+        <form id="demo-book-form" class="demo-book-form" hidden>
+          <div class="book-row">
+            <input id="book-name" type="text" maxlength="60" placeholder="Your name (demo only)" required>
+            <select id="book-guests" aria-label="Guests">
+              <option value="1">1 guest</option>
+              <option value="2">2 guests</option>
+              <option value="3">3 guests</option>
+              <option value="4">4 guests</option>
+            </select>
+            <button type="submit" class="btn-terracotta">Confirm Pass</button>
+          </div>
+          <p class="book-disclaimer" id="book-total-note">Demo booking — no payment collected, issues a SHA-256 Field Pass.</p>
+        </form>
+        <p id="sheet-book-result" class="book-result" role="status" hidden></p>
 
         <div class="sheet-actions">
-          <button type="button" id="btn-sheet-tidemark" class="btn-terracotta">Plan this walk with AI guide →</button>
-          <a id="sheet-open-peer" href="https://tidemark-sky.vercel.app/" target="_blank" rel="noopener" class="quiet-link">Full tide chart on TideMark ↗</a>
+          <button type="button" id="btn-sheet-tidemark" class="btn-terracotta">Ask AI to check tide &amp; plan →</button>
+          <button type="button" id="btn-toggle-reserve" class="btn-outline-paper">Reserve Demo Pass</button>
         </div>
       </div>
     </div>
@@ -150,7 +171,7 @@
 
   <footer class="colophon">
     <div class="shell colophon-inner">
-      <span>Illustrations: Elizabeth Gould &amp; H. C. Richter for John Gould, <em>The Birds of Australia</em> (1840–1848), Public Domain · <a href="./agent-manifest.json" id="manifest-link" target="_blank" rel="noopener">agent-manifest.json</a></span>
+      <span>Demo eco-walks (no payment collected) · Plates: John &amp; Elizabeth Gould (1840–1848, Public Domain) · <a href="./agent-manifest.json" id="manifest-link" target="_blank" rel="noopener">agent-manifest.json</a></span>
       <code id="network-url-display">./glasswing</code>
     </div>
   </footer>
