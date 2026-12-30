@@ -58,7 +58,7 @@
     {
       "name": "outing_planner",
       "function": {
-        "description": "Searches Glasswing's 7 NSW species plates, computes private local distances from Sydney/NSW suburbs, and builds structured ethical field-outing briefs.",
+        "description": "Searches Glasswing's 12 NSW species plates, computes private local distances from Sydney/NSW suburbs, and builds structured ethical field-outing briefs.",
         "parameters": {
           "type": "object",
           "properties": {

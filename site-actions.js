@@ -31,7 +31,7 @@ export function registerActions(registry) {
 
   registry.register({
     name: "list_species_catalog",
-    description: "List Glasswing's 7 NSW coastal and woodland bird plates, optionally filtered by habitat (coast, wetland, woodland).",
+    description: "List Glasswing's 12 NSW coastal, wetland, and woodland bird plates, optionally filtered by habitat (coast, wetland, woodland).",
     effect: "read",
     availability: "local-only",
     inputSchema: {

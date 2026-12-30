@@ -6,7 +6,9 @@ const STATION_COORDS = {
   "bicentennial-mangroves": { lat: -33.8428, lon: 151.0778 },
   "kurnell-headland": { lat: -34.0022, lon: 151.2248 },
   "narrabeen-lagoon": { lat: -33.7145, lon: 151.2912 },
+  "manly-cove": { lat: -33.8007, lon: 151.2845 },
   "royal-national-park": { lat: -34.1375, lon: 151.1165 },
+  "hunter-wetlands": { lat: -32.8732, lon: 151.7204 },
   "jervis-bay": { lat: -35.0622, lon: 150.7418 },
 };
 

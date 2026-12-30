@@ -15,8 +15,8 @@ import { AssistantMount } from "../site.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-test("all 7 NSW bird plates have local Gould images, valid TideMark station IDs, and <140-char peer prompts", () => {
-  assert.equal(SPECIES_PLATES.length, 7);
+test("all 12 NSW bird plates have local Gould images, valid TideMark station IDs, and <140-char peer prompts", () => {
+  assert.equal(SPECIES_PLATES.length, 12);
   for (const sp of SPECIES_PLATES) {
     const imgPath = path.join(ROOT, sp.image.replace(/^\.\//, ""));
     assert.ok(fs.existsSync(imgPath), `Missing plate file: ${sp.image}`);
@@ -30,7 +30,7 @@ test("zero-PII local suburb ranking and deterministic code-guard verdict verific
   assert.match(PINNED_TIDEMARK_SHA256, /^[0-9a-f]{64}$/);
   const ranked = rankSpeciesBySuburb("Wolli Creek", SPECIES_PLATES);
   assert.equal(ranked.suburb?.name, "Wolli Creek");
-  assert.equal(ranked.ranked.length, 7);
+  assert.equal(ranked.ranked.length, 12);
   assert.ok(ranked.ranked[0].distanceKm < 15);
 
   const kingfisher = SPECIES_PLATES.find((s) => s.id === "azure-kingfisher");
