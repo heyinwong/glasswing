@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Glasswing — Coastal NSW Birding &amp; Citizen-Science Field Journal</title>
-  <meta name="description" content="Know when and where to spot coastal New South Wales birds: 1848 John & Elizabeth Gould plates paired with local zero-PII distance ranking, SHA-256 pinned TideMark live golden hour/tide/wind, code-verified dawn verdicts, and 19-column eBird CSV export.">
+  <title>Glasswing — Coastal NSW Birding Field Journal</title>
+  <meta name="description" content="Coastal New South Wales birding planner and citizen-science journal with 1848 John & Elizabeth Gould plates, local suburb distance ranking, SHA-256 pinned TideMark sky/tide checks, code-verified dawn verdicts, and 19-column eBird CSV export.">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="agent-manifest" href="./agent-manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz@1,6..72&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./script.js"></script>
   <script type="module" src="./site.js"></script>
@@ -19,10 +19,10 @@
     <div class="shell masthead-inner">
       <a href="#top" class="brand">
         <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true">
-          <rect width="64" height="64" rx="14" fill="#17221b"/>
-          <path d="M32 18 C20 12, 11 22, 14 34 C16 42, 24 44, 32 36 C40 44, 48 42, 50 34 C53 22, 44 12, 32 18 Z" fill="none" stroke="#f4efe6" stroke-width="2.6"/>
-          <path d="M32 36 C26 42, 22 48, 26 51 C29 53, 32 48, 32 42 C32 48, 35 53, 38 51 C42 48, 38 42, 32 36 Z" fill="#b8502a" fill-opacity="0.88"/>
-          <line x1="32" y1="15" x2="32" y2="50" stroke="#f4efe6" stroke-width="2"/>
+          <rect width="64" height="64" rx="14" fill="#111c19"/>
+          <path d="M32 18 C20 12, 11 22, 14 34 C16 42, 24 44, 32 36 C40 44, 48 42, 50 34 C53 22, 44 12, 32 18 Z" fill="none" stroke="#ffffff" stroke-width="2.6"/>
+          <path d="M32 36 C26 42, 22 48, 26 51 C29 53, 32 48, 32 42 C32 48, 35 53, 38 51 C42 48, 38 42, 32 36 Z" fill="#165b7a"/>
+          <line x1="32" y1="15" x2="32" y2="50" stroke="#ffffff" stroke-width="2"/>
         </svg>
         <span class="brand-name">Glasswing</span>
       </a>
@@ -30,11 +30,9 @@
       <nav class="mast-nav" aria-label="Primary">
         <a href="#plates-gallery" class="nav-link">Species</a>
         <a href="https://tidemark-sky.vercel.app/" id="partner-page-link" class="nav-link" target="_blank" rel="noopener">TideMark ↗</a>
-        <button type="button" id="btn-open-guide" class="guide-pill-btn" aria-controls="agent-drawer" aria-expanded="false">
-          AI Guide
-        </button>
-        <button type="button" id="btn-connect-ai" class="ai-login-btn" aria-controls="agent-drawer" aria-expanded="false">
-          <i class="ai-dot" aria-hidden="true"></i>
+        <button type="button" id="btn-open-guide" class="nav-btn-subtle" aria-controls="agent-drawer" aria-expanded="false">AI Guide</button>
+        <button type="button" id="btn-connect-ai" class="nav-btn-ai" aria-controls="agent-drawer" aria-expanded="false">
+          <i class="status-dot" aria-hidden="true"></i>
           <span id="btn-connect-label">Connect AI</span>
         </button>
       </nav>
@@ -42,25 +40,22 @@
   </header>
 
   <main id="top" class="shell">
-    <!-- Crisp Editorial Hero + Product-Native Dawn Planner (Not a Chatbot!) -->
-    <section class="folio-cover" aria-label="Introduction">
-      <div class="cover-copy">
-        <p class="folio-kicker">Sydney &amp; Coastal NSW · Field Journal</p>
-        <h1>Know when &amp; where to spot coastal birds.</h1>
-        <p class="cover-lead">
-          Pick your suburb and target bird for tomorrow's live sunrise light, tide &amp; wind — or log verified sightings straight to an eBird CSV.
-        </p>
+    <!-- Asymmetric Archive Cover + Dawn Planner -->
+    <section class="archive-cover" aria-label="Coastal NSW dawn planner">
+      <div class="cover-left">
+        <h1>Coastal NSW birding conditions for tomorrow dawn.</h1>
+        <p class="cover-sub">Check local distance, golden hour, tide and wind — or log verified sightings to eBird CSV.</p>
 
-        <form id="planner-form" class="planner-bar" autocomplete="off">
-          <div class="planner-field">
-            <label for="planner-suburb">Starting from <span class="local-tag">stays local</span></label>
-            <input id="planner-suburb" type="text" list="nsw-suburbs" placeholder="e.g. Wolli Creek, Sydney CBD">
+        <form id="planner-form" class="planner-strip" autocomplete="off">
+          <div class="field-group">
+            <label for="planner-suburb">Suburb <span class="local-hint">stays on device</span></label>
+            <input id="planner-suburb" type="text" list="nsw-suburbs" placeholder="Wolli Creek, Sydney CBD...">
             <datalist id="nsw-suburbs"></datalist>
           </div>
-          <div class="planner-field">
-            <label for="planner-species">Target species</label>
+          <div class="field-group">
+            <label for="planner-species">Species</label>
             <select id="planner-species">
-              <option value="best">Nearest / Best tomorrow</option>
+              <option value="best">Nearest tomorrow</option>
               <option value="plumed-egret">Plumed Egret</option>
               <option value="azure-kingfisher">Azure Kingfisher</option>
               <option value="superb-fairywren">Superb Fairywren</option>
@@ -70,140 +65,131 @@
               <option value="pelican">Australian Pelican</option>
             </select>
           </div>
-          <button type="submit" id="btn-plan-dawn" class="btn-terracotta planner-submit">Plan Dawn →</button>
+          <button type="submit" id="btn-plan-dawn" class="btn-primary">Plan dawn</button>
         </form>
 
-        <div class="hero-trust-row">
-          <button type="button" id="hero-pin-badge" class="trust-chip-btn" title="Verify TideMark network SHA-256 fingerprint on demand">TideMark pin · sha256:5ade5a8d</button>
-          <span class="trust-sep">·</span>
-          <span class="trust-note">Zero-key live weather or BYOK cross-origin AI</span>
+        <div class="cover-meta">
+          <button type="button" id="hero-pin-badge" class="pin-btn" title="Verify TideMark network SHA-256 fingerprint">TideMark pin sha256:5ade5a8d</button>
+          <nav class="habitat-tabs" id="habitat-bar" aria-label="Filter by habitat">
+            <button type="button" class="hab-tab active" data-habitat="all">All (7)</button>
+            <button type="button" class="hab-tab" data-habitat="coast">Coast</button>
+            <button type="button" class="hab-tab" data-habitat="wetland">Wetland</button>
+            <button type="button" class="hab-tab" data-habitat="woodland">Woodland</button>
+          </nav>
         </div>
-
-        <nav class="habitat-nav" id="habitat-bar" aria-label="Filter by habitat">
-          <button type="button" class="hab-link active" data-habitat="all">All (7)</button>
-          <button type="button" class="hab-link" data-habitat="coast">Coast</button>
-          <button type="button" class="hab-link" data-habitat="wetland">Wetland</button>
-          <button type="button" class="hab-link" data-habitat="woodland">Woodland</button>
-        </nav>
       </div>
 
-      <figure id="hero-plate" class="hero-plate" tabindex="0" role="button" aria-label="Open Plate I: Plumed Egret">
-        <img src="./plates/plumed-egret.jpg" alt="Plumed Egret (Herodias plumiferus) — 1848 lithograph by Elizabeth Gould">
-        <figcaption>
-          <span>Plumed Egret · Homebush Mangroves</span>
-          <strong>Live dawn window →</strong>
+      <figure id="hero-plate" class="featured-plate" tabindex="0" role="button" aria-label="Inspect Plate I: Plumed Egret">
+        <div class="plate-mat">
+          <img src="./plates/plumed-egret.jpg" alt="Plumed Egret (Ardea plumifera) — 1848 lithograph by Elizabeth Gould">
+        </div>
+        <figcaption class="featured-caption">
+          <div>
+            <strong>Plumed Egret</strong>
+            <span class="latin-inline">Ardea plumifera</span>
+          </div>
+          <span class="caption-place">Homebush Mangroves</span>
         </figcaption>
       </figure>
     </section>
 
-    <!-- Main-Canvas Code-Verified Dawn Field Brief Card (Updated by Both Zero-Key Planner & AI Site Action!) -->
-    <section id="field-brief-section" class="brief-section" aria-live="polite" hidden>
-      <article id="field-brief-card" class="brief-card">
-        <div class="brief-head">
-          <div class="brief-head-left">
-            <span id="brief-date-label" class="folio-kicker" style="margin:0;">Dawn Field Brief</span>
-            <span id="brief-source-pill" class="brief-source-pill">Live Check</span>
-          </div>
-          <div class="brief-head-right">
-            <span id="brief-verdict-pill" class="verdict-pill is-go">● Go · Ideal Dawn</span>
-            <button type="button" id="btn-close-brief" class="icon-x-btn" aria-label="Dismiss brief">✕</button>
-          </div>
+    <!-- Full-Width Unboxed Dawn Field Brief Band -->
+    <section id="field-brief-section" class="brief-band" aria-live="polite" hidden>
+      <div class="brief-top">
+        <div class="brief-top-left">
+          <span id="brief-verdict-pill" class="verdict-tag is-go">Go</span>
+          <span id="brief-date-label" class="brief-date">2026-12-31</span>
+          <span id="brief-source-pill" class="brief-source">Zero-key live preview</span>
+        </div>
+        <button type="button" id="btn-close-brief" class="btn-close-icon" aria-label="Dismiss brief">✕</button>
+      </div>
+
+      <div class="brief-grid">
+        <div class="brief-art">
+          <img id="brief-img" src="./plates/plumed-egret.jpg" alt="">
         </div>
 
-        <div class="brief-body">
-          <div class="brief-thumb">
-            <img id="brief-img" src="./plates/plumed-egret.jpg" alt="">
+        <div class="brief-content">
+          <div class="brief-heading-row">
+            <div>
+              <h2 id="brief-species-title">Plumed Egret</h2>
+              <p id="brief-site-line" class="brief-site">Homebush Mangroves, Parramatta River</p>
+            </div>
+            <span id="brief-distance-pill" class="brief-distance" hidden></span>
           </div>
-          <div class="brief-main">
-            <div class="brief-title-row">
-              <div>
-                <h2 id="brief-species-title">Plumed Egret</h2>
-                <p id="brief-site-line" class="brief-site-line">Homebush Mangroves, Parramatta River</p>
-              </div>
-              <span id="brief-distance-pill" class="distance-pill" hidden></span>
-            </div>
 
-            <p id="brief-headline" class="brief-headline"></p>
-            <p id="brief-tip" class="brief-tip"></p>
+          <p id="brief-headline" class="brief-headline"></p>
+          <p id="brief-tip" class="brief-tip"></p>
 
-            <div class="brief-metrics">
-              <div class="metric-cell">
-                <span class="metric-label">Golden Hour</span>
-                <strong id="brief-golden">—</strong>
-              </div>
-              <div class="metric-cell">
-                <span class="metric-label">Dawn Tide</span>
-                <strong id="brief-tide">—</strong>
-              </div>
-              <div class="metric-cell">
-                <span class="metric-label">Dawn Wind</span>
-                <strong id="brief-wind">—</strong>
-              </div>
-              <div class="metric-cell">
-                <span class="metric-label">Cloud / Rain</span>
-                <strong id="brief-sky">—</strong>
-              </div>
+          <dl class="telemetry-ledger">
+            <div>
+              <dt>Golden hour</dt>
+              <dd id="brief-golden">—</dd>
             </div>
+            <div>
+              <dt>Dawn tide</dt>
+              <dd id="brief-tide">—</dd>
+            </div>
+            <div>
+              <dt>Dawn wind</dt>
+              <dd id="brief-wind">—</dd>
+            </div>
+            <div>
+              <dt>Sky</dt>
+              <dd id="brief-sky">—</dd>
+            </div>
+          </dl>
 
-            <div id="brief-guard-bar" class="code-guard-bar">
-              <span id="brief-guard-text">Verified by local site code</span>
-            </div>
+          <p id="brief-guard-bar" class="guard-line">
+            <span id="brief-guard-text">Verified by local site code</span>
+          </p>
 
-            <div class="brief-footer">
-              <div class="brief-actions">
-                <button type="button" id="btn-brief-ai" class="btn-terracotta">Verify live tide via AI (TideMark) →</button>
-                <button type="button" id="btn-brief-log" class="btn-outline-paper">Log a sighting</button>
-                <a id="brief-tidemark-link" href="https://tidemark-sky.vercel.app/" target="_blank" rel="noopener" class="brief-ext-link">Open TideMark chart ↗</a>
-              </div>
-              <p id="brief-privacy-line" class="brief-privacy-line"></p>
-            </div>
+          <div class="brief-actions">
+            <button type="button" id="btn-brief-ai" class="btn-primary">Check live tide with AI</button>
+            <button type="button" id="btn-brief-log" class="btn-secondary">Log sighting</button>
+            <a id="brief-tidemark-link" href="https://tidemark-sky.vercel.app/" target="_blank" rel="noopener" class="ext-link">Open TideMark chart ↗</a>
           </div>
+          <p id="brief-privacy-line" class="privacy-footnote"></p>
         </div>
-      </article>
+      </div>
     </section>
 
-    <!-- Minimalist Exhibition Grid -->
-    <section id="plates-gallery" class="gallery-section" aria-label="NSW bird species">
+    <!-- Open Gallery Wall (Unboxed 1848 Plates) -->
+    <section id="plates-gallery" class="gallery-wall" aria-label="NSW bird species">
       <div id="plates-grid" class="plates-grid"></div>
     </section>
 
-    <!-- Verified Citizen-Science Sightings & Official 19-Column eBird CSV Export -->
-    <section id="logs-wrap" class="logs-section" hidden aria-label="Your verified field sightings">
+    <!-- Verified Sighting Ledger & eBird CSV Export -->
+    <section id="logs-wrap" class="logs-band" hidden aria-label="Your verified field sightings">
       <div class="logs-head">
-        <div>
-          <p class="folio-kicker" style="margin:0 0 4px;">Citizen Science · Browser-Verified</p>
-          <h2 class="logs-heading">Your Field Sightings</h2>
-        </div>
-        <button type="button" id="btn-export-ebird" class="btn-terracotta">Download eBird CSV ↓</button>
+        <h2>Field sightings</h2>
+        <button type="button" id="btn-export-ebird" class="btn-primary">Export eBird CSV</button>
       </div>
       <div id="logs-list" class="logs-list"></div>
     </section>
   </main>
 
-  <!-- Right Slide-Over Agent Trace & Consent Drawer (Keeps Main Page 100% Product-Native!) -->
+  <!-- Right Slide-Over Agent Drawer (100dvh, Keeps Main Page Pure Product) -->
   <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
   <aside id="agent-drawer" class="agent-drawer" role="region" aria-labelledby="assistant-heading" hidden>
     <div class="drawer-top">
-      <div>
-        <h2 id="assistant-heading">AI Field Guide</h2>
-        <p class="drawer-sub">Cross-origin TideMark checks &amp; Consent Card trace. Main verdict renders on page.</p>
-      </div>
-      <button type="button" id="btn-close-drawer" class="icon-x-btn" aria-label="Close AI Guide">✕</button>
+      <h2 id="assistant-heading">AI Field Guide</h2>
+      <button type="button" id="btn-close-drawer" class="btn-close-icon" aria-label="Close AI Guide">✕</button>
     </div>
 
-    <div class="drawer-status-row">
-      <span id="xorigin-trace" class="trace-tag" aria-live="polite">
+    <div class="drawer-meta">
+      <span id="xorigin-trace" class="trace-status" aria-live="polite">
         <i class="trace-dot" aria-hidden="true"></i>
-        <span id="trace-line">TideMark live sky linked</span>
+        <span id="trace-line">TideMark linked</span>
       </span>
-      <span id="drawer-pin-chip" class="pin-chip">pin sha256:5ade5a8d</span>
+      <span id="drawer-pin-chip" class="pin-status">pin sha256:5ade5a8d</span>
     </div>
 
-    <p id="assistant-status" class="sr-only" role="status">Connecting…</p>
+    <p id="assistant-status" class="sr-only" role="status">Connecting</p>
 
     <div id="drawer-brief-toast" class="drawer-toast" hidden>
-      <span>✓ Dawn Field Brief Card updated on page</span>
-      <button type="button" id="btn-view-card" class="toast-link-btn">View Card →</button>
+      <span>Dawn brief updated on page</span>
+      <button type="button" id="btn-view-card" class="toast-btn">View brief</button>
     </div>
 
     <div class="drawer-body">
@@ -212,7 +198,7 @@
         <div class="agent-tools-bar">
           <div data-ns-slot="agents"></div>
           <details id="ai-settings-drawer" class="assistant-settings">
-            <summary>⚙ AI model settings</summary>
+            <summary>AI model settings</summary>
             <div data-ns-slot="settings"></div>
           </details>
         </div>
@@ -221,7 +207,7 @@
     </div>
   </aside>
 
-  <!-- Archival Monograph & Real Citizen-Science Sighting Sheet -->
+  <!-- Plate Detail & Sighting Dialog -->
   <dialog id="plate-dialog" class="plate-dialog" aria-labelledby="sheet-title">
     <button type="button" id="btn-close-sheet" class="sheet-close" aria-label="Close">✕</button>
     <div class="sheet-spread">
@@ -230,46 +216,44 @@
         <p id="sheet-inscription" class="sheet-inscription"></p>
       </div>
       <div class="sheet-text">
-        <div class="sheet-top-meta">
-          <span id="sheet-kicker" class="folio-kicker" style="margin:0;">Plate II · Wetland</span>
-          <a id="sheet-open-peer" href="https://tidemark-sky.vercel.app/" target="_blank" rel="noopener" class="price-tag" style="text-decoration:none;">Full tide chart ↗</a>
+        <div class="sheet-meta-bar">
+          <span id="sheet-kicker" class="sheet-plate-meta">Plate II · Wetland</span>
+          <a id="sheet-open-peer" href="https://tidemark-sky.vercel.app/" target="_blank" rel="noopener" class="ext-link">TideMark chart ↗</a>
         </div>
         <h2 id="sheet-title" class="sheet-title">Azure Kingfisher</h2>
         <p id="sheet-latin" class="sheet-latin">Ceyx azureus</p>
 
-        <!-- Live Zero-Key Conditions Strip -->
-        <div id="sheet-live-box" class="live-window-box">
-          <div class="live-win-top">
-            <span class="live-win-label" id="sheet-live-date">Tomorrow · Dawn window</span>
-            <span class="live-win-badge" id="sheet-live-verdict">Checking live sky…</span>
+        <div id="sheet-live-box" class="live-strip">
+          <div class="live-strip-top">
+            <span class="live-strip-date" id="sheet-live-date">Tomorrow dawn</span>
+            <span class="live-strip-verdict" id="sheet-live-verdict">Checking sky…</span>
           </div>
-          <p class="live-win-stats" id="sheet-live-stats">Loading golden hour, wind &amp; cloud…</p>
+          <p class="live-strip-stats" id="sheet-live-stats">Loading golden hour, wind and cloud…</p>
         </div>
 
         <p id="sheet-note" class="sheet-note"></p>
 
         <dl class="field-ledger">
-          <div><dt>Where</dt><dd id="sheet-site"></dd></div>
-          <div><dt>Tide &amp; light</dt><dd id="sheet-tide"></dd></div>
+          <div><dt>Site</dt><dd id="sheet-site"></dd></div>
+          <div><dt>Conditions</dt><dd id="sheet-tide"></dd></div>
           <div><dt>Optics</dt><dd id="sheet-optics"></dd></div>
         </dl>
 
         <p id="sheet-ethics" class="ethics-note"></p>
 
-        <!-- Inline Citizen-Science Sighting Logger (100% Real, Exports to eBird CSV!) -->
-        <form id="sighting-form" class="demo-book-form" hidden>
-          <div class="book-row">
+        <form id="sighting-form" class="sighting-form" hidden>
+          <div class="sighting-row">
             <input id="sight-note" type="text" maxlength="160" placeholder="Field note (e.g. perched on casuarina snag)" required>
-            <input id="sight-count" type="number" min="1" max="200" value="1" aria-label="Count" style="width:76px;">
-            <button type="submit" class="btn-terracotta">Save</button>
+            <input id="sight-count" type="number" min="1" max="200" value="1" aria-label="Bird count" class="sight-count-input">
+            <button type="submit" class="btn-primary">Save</button>
           </div>
-          <p class="book-disclaimer">Saved locally in your browser with SHA-256 verification — export anytime as 19-column eBird CSV.</p>
+          <p class="sighting-help">Stored locally with SHA-256 verification for 19-column eBird CSV export.</p>
         </form>
-        <p id="sheet-book-result" class="book-result" role="status" hidden></p>
+        <p id="sheet-book-result" class="sighting-result" role="status" hidden></p>
 
         <div class="sheet-actions">
-          <button type="button" id="btn-sheet-tidemark" class="btn-terracotta">Build Dawn Field Brief →</button>
-          <button type="button" id="btn-toggle-sighting" class="btn-outline-paper">Log a sighting</button>
+          <button type="button" id="btn-sheet-tidemark" class="btn-primary">Build dawn brief</button>
+          <button type="button" id="btn-toggle-sighting" class="btn-secondary">Log sighting</button>
         </div>
       </div>
     </div>

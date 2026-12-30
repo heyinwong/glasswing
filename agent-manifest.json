@@ -44,7 +44,7 @@
     "reason": "Pure static browser-executed field monograph (zero backend)."
   },
   "theme": {
-    "primary": "#17221b"
+    "primary": "#165b7a"
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",

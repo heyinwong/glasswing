@@ -123,13 +123,25 @@ class GlasswingPage {
       }
     });
 
-    // Product-Native Dawn Planner Bar
+    // Product-Native Dawn Planner Bar (with explicit loading state)
     document.querySelector("#planner-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const btn = document.querySelector("#btn-plan-dawn");
       const suburb = document.querySelector("#planner-suburb")?.value?.trim() || "";
       const speciesSel = document.querySelector("#planner-species")?.value || "best";
       this.localSuburb = suburb;
-      await this.runDawnPlanner(suburb, speciesSel);
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Checking…";
+      }
+      try {
+        await this.runDawnPlanner(suburb, speciesSel);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Plan dawn";
+        }
+      }
     });
 
     document.querySelector("#btn-close-brief")?.addEventListener("click", () => {
@@ -148,10 +160,10 @@ class GlasswingPage {
     });
 
     // Habitat filter bar
-    document.querySelectorAll("#habitat-bar .hab-link").forEach((b) => {
+    document.querySelectorAll("#habitat-bar .hab-tab").forEach((b) => {
       b.addEventListener("click", () => {
         this.activeHabitat = b.dataset.habitat || "all";
-        document.querySelectorAll("#habitat-bar .hab-link").forEach((x) => {
+        document.querySelectorAll("#habitat-bar .hab-tab").forEach((x) => {
           x.classList.toggle("active", x.dataset.habitat === this.activeHabitat);
         });
         this.renderGallery();
@@ -436,13 +448,13 @@ class GlasswingPage {
         vPill.classList.remove("is-go", "is-adjust", "is-caution");
         if (guard.verdict === "go") {
           vPill.classList.add("is-go");
-          vPill.textContent = "● Go · Ideal Dawn";
+          vPill.textContent = "Go · Ideal dawn";
         } else if (guard.verdict === "adjust") {
           vPill.classList.add("is-adjust");
-          vPill.textContent = "● Go · Adjust Timing";
+          vPill.textContent = "Go · Adjust timing";
         } else {
           vPill.classList.add("is-caution");
-          vPill.textContent = "● Caution · Check Conditions";
+          vPill.textContent = "Caution · Check wind";
         }
       }
 
@@ -463,7 +475,7 @@ class GlasswingPage {
 
       const aiBtn = document.querySelector("#btn-brief-ai");
       if (aiBtn) {
-        aiBtn.textContent = source === "agent-tidemark" ? "Re-run AI TideMark check →" : "Verify live tide via AI (TideMark) →";
+        aiBtn.textContent = source === "agent-tidemark" ? "Refresh live tide with AI" : "Check live tide with AI";
       }
 
       const privParts = [];
@@ -647,22 +659,22 @@ class GlasswingPage {
     for (const sp of items) {
       const card = document.createElement("article");
       const isWide = sp.orientation === "landscape";
-      card.className = `plate-card${isWide ? " is-wide" : ""}`;
+      card.className = `plate-item${isWide ? " is-wide" : ""}`;
       card.tabIndex = 0;
       card.setAttribute("role", "button");
-      card.setAttribute("aria-label", `Open ${sp.plateNo}: ${sp.commonName}`);
+      card.setAttribute("aria-label", `Inspect ${sp.plateNo}: ${sp.commonName}`);
 
       card.innerHTML = `
-        <div class="plate-art-wrap">
+        <div class="plate-item-mat">
           <img src="${escapeHtml(sp.image)}" alt="${escapeHtml(sp.commonName)} — 1848 Gould plate" loading="lazy">
         </div>
-        <div class="plate-meta">
-          <div class="plate-top-line">
-            <span>${escapeHtml(sp.plateNo)}</span>
-            <span>${escapeHtml(sp.habitatLabel)}</span>
+        <div class="plate-item-meta">
+          <div class="plate-item-row">
+            <h3 class="plate-item-name">${escapeHtml(sp.commonName)}</h3>
+            <span class="plate-item-habitat">${escapeHtml(sp.habitatLabel)}</span>
           </div>
-          <h3 class="plate-name">${escapeHtml(sp.commonName)}</h3>
-          <p class="plate-site">${escapeHtml(sp.shortPlace)}</p>
+          <p class="plate-item-latin">${escapeHtml(sp.scientificName)}</p>
+          <p class="plate-item-site">${escapeHtml(sp.shortPlace)}</p>
         </div>`;
 
       const open = () => this.openPlateSheet(sp.id);
