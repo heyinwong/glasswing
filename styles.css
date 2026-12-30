@@ -280,9 +280,13 @@ code, pre { font-family: var(--mono); }
   background: var(--surface); padding: 16px; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
 }
+.plate-item:not(.is-wide) .plate-item-mat { aspect-ratio: 3 / 4; }
 .plate-item-mat img {
   display: block; width: 100%; height: auto;
   transition: transform .3s ease;
+}
+.plate-item:not(.is-wide) .plate-item-mat img {
+  width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain;
 }
 .plate-item:hover .plate-item-mat img { transform: scale(1.018); }
 
