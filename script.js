@@ -553,7 +553,10 @@ class GlasswingPage {
           vPill.textContent = "Go · Adjust timing";
         } else {
           vPill.classList.add("is-caution");
-          vPill.textContent = "Caution · Check wind";
+          vPill.textContent =
+            windNum !== null && windNum > sp.maxWindKmh
+              ? "Caution · High wind"
+              : "Caution · Check tide & sky";
         }
       }
 
