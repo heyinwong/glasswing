@@ -6,8 +6,9 @@ import {
   buildPeerSkySummary,
   exportSightingsToEBirdCsv,
   findSpecies,
+  sha256Hex,
 } from "./js/species-catalog.js";
-import { fetchSpeciesDawnSnapshot } from "./js/live-sky-preview.js";
+import { fetchSpeciesDawnSnapshot, fetchSpeciesThreeDayDawn } from "./js/live-sky-preview.js";
 import { fetchRecentNswSightings } from "./js/inaturalist.js";
 import { NSW_SUBURBS, rankSpeciesBySuburb } from "./js/suburbs.js";
 import { PINNED_TIDEMARK_SHA256, verifyTideMarkFingerprint } from "./js/peer-integrity.js";
@@ -158,6 +159,20 @@ class GlasswingPage {
     document.querySelector("#btn-brief-log")?.addEventListener("click", () => {
       const sp = this.lastBrief?.species || this.activeSpecies;
       this.openPlateSheet(sp.id, true);
+    });
+
+    document.querySelector("#btn-export-receipt")?.addEventListener("click", () => {
+      const txt = document.querySelector("#brief-receipt-json")?.textContent;
+      if (!txt) return;
+      const blob = new Blob([txt + "\n"], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `glasswing-provenance-receipt-${this.lastBrief?.isoDate || this.targetDate}.json`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
     // Habitat filter bar
@@ -335,29 +350,101 @@ class GlasswingPage {
     }
     this.activeSpecies = sp;
 
-    // Always render instant Zero-Key live brief first (zero wait!)
-    const snap = await fetchSpeciesDawnSnapshot(sp, this.targetDate);
-    this.renderDecisionBrief(
-      {
-        speciesId: sp.id,
-        isoDate: this.targetDate,
-        suburb,
-        goldenHour: snap.golden,
-        tideSummary: sp.preferredTide,
-        windKmh: snap.windKmh ?? 0,
-        cloudPct: snap.cloudPct ?? undefined,
-        proposedVerdict: snap.ok ? "go" : "caution",
-        headline: snap.ok
-          ? `${sp.commonName} looks favourable at ${sp.shortPlace} tomorrow dawn.`
-          : `${sp.shortPlace} looks breezy tomorrow — check sheltered spots or TideMark timing.`,
-        tip: `${sp.focalGuide}. ${sp.ethicsNote}`,
-      },
-      "zero-key-live"
-    );
+    // Fetch live 3-day dawn optimizer in 1 Open-Meteo call so we highlight the best morning across 3 days!
+    const three = await fetchSpeciesThreeDayDawn(sp);
+    const chosenDay = three.days.find((d) => d.isBest) || three.days[0] || null;
+    if (chosenDay) {
+      this.targetDate = chosenDay.isoDate;
+      this.renderDecisionBrief(
+        {
+          speciesId: sp.id,
+          isoDate: chosenDay.isoDate,
+          suburb,
+          goldenHour: chosenDay.golden,
+          tideSummary: sp.preferredTide,
+          windKmh: chosenDay.windKmh ?? 0,
+          cloudPct: chosenDay.cloudPct ?? undefined,
+          rainPct: chosenDay.rainPct ?? 0,
+          proposedVerdict: chosenDay.ok ? "go" : "caution",
+          headline: chosenDay.ok
+            ? `${chosenDay.label} is the best dawn of the next 3 days for ${sp.commonName} at ${sp.shortPlace}.`
+            : `${sp.shortPlace} looks unsettled over the next 3 mornings — check TideMark timing.`,
+          tip: `${sp.focalGuide}. ${sp.ethicsNote}`,
+        },
+        "zero-key-live"
+      );
+      this.renderThreeDayStrip(sp, three.days, chosenDay.isoDate, suburb);
+    } else {
+      const snap = await fetchSpeciesDawnSnapshot(sp, this.targetDate);
+      this.renderDecisionBrief(
+        {
+          speciesId: sp.id,
+          isoDate: this.targetDate,
+          suburb,
+          goldenHour: snap.golden,
+          tideSummary: sp.preferredTide,
+          windKmh: snap.windKmh ?? 0,
+          cloudPct: snap.cloudPct ?? undefined,
+          rainPct: snap.rainPct ?? 0,
+          proposedVerdict: snap.ok ? "go" : "caution",
+          headline: snap.ok
+            ? `${sp.commonName} looks favourable at ${sp.shortPlace} tomorrow dawn.`
+            : `${sp.shortPlace} looks breezy tomorrow — check sheltered spots or TideMark timing.`,
+          tip: `${sp.focalGuide}. ${sp.ethicsNote}`,
+        },
+        "zero-key-live"
+      );
+    }
 
     // If visitor already connected an AI key, automatically enrich with full cross-origin TideMark agent!
     if (this.isAiReady()) {
       this.triggerAiFieldBrief(sp, suburb);
+    }
+  }
+
+  renderThreeDayStrip(sp, days, selectedIso, suburb) {
+    if (typeof document === "undefined") return;
+    const wrap = document.querySelector("#brief-3day-wrap");
+    if (!wrap) return;
+    wrap.replaceChildren();
+    if (!days || !days.length) {
+      wrap.hidden = true;
+      return;
+    }
+    wrap.hidden = false;
+    for (const day of days) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `day-btn${day.isoDate === selectedIso ? " is-selected" : ""}`;
+      btn.innerHTML = `
+        <span class="day-btn-top">
+          <span>${escapeHtml(day.label)}</span>
+          ${day.isBest ? '<span class="day-best-tag">Best</span>' : ""}
+        </span>
+        <span class="day-btn-metrics">${escapeHtml(day.windKmh ?? "—")} km/h · ${escapeHtml(day.cloudPct ?? "—")}% cloud · ${escapeHtml(day.rainPct ?? 0)}% rain</span>`;
+      btn.addEventListener("click", () => {
+        this.targetDate = day.isoDate;
+        this.renderDecisionBrief(
+          {
+            speciesId: sp.id,
+            isoDate: day.isoDate,
+            suburb,
+            goldenHour: day.golden,
+            tideSummary: sp.preferredTide,
+            windKmh: day.windKmh ?? 0,
+            cloudPct: day.cloudPct ?? undefined,
+            rainPct: day.rainPct ?? 0,
+            proposedVerdict: day.ok ? "go" : "caution",
+            headline: day.ok
+              ? `${sp.commonName} looks favourable on ${day.label} at ${sp.shortPlace}.`
+              : `${day.label} looks breezy or wet at ${sp.shortPlace} — compare another dawn above.`,
+            tip: `${sp.focalGuide}. ${sp.ethicsNote}`,
+          },
+          "zero-key-live"
+        );
+        this.renderThreeDayStrip(sp, days, day.isoDate, suburb);
+      });
+      wrap.append(btn);
     }
   }
 
@@ -508,6 +595,19 @@ class GlasswingPage {
       );
       set("#brief-privacy-line", privParts.join(" · "));
 
+      // Populate real cryptographic cross-origin provenance receipt (downloadable JSON proof)
+      this.updateProvenanceReceipt({
+        sp,
+        isoDate,
+        suburbName: distInfo.suburb?.name || null,
+        distanceKm: matchedDist?.distanceKm ?? null,
+        windNum,
+        cloudNum,
+        rainNum,
+        guard,
+        source,
+      });
+
       if (source === "zero-key-live") {
         sec?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       } else {
@@ -526,6 +626,43 @@ class GlasswingPage {
       adjustedByCodeGuard: guard.adjustedByCode,
       codeGuardNote: guard.guardNote,
     };
+  }
+
+  async updateProvenanceReceipt({ sp, isoDate, suburbName, distanceKm, windNum, cloudNum, rainNum, guard, source }) {
+    if (typeof document === "undefined") return;
+    const pre = document.querySelector("#brief-receipt-json");
+    if (!pre) return;
+    const suburbDigest = suburbName ? (await sha256Hex(suburbName)).slice(0, 16) : null;
+    const receipt = {
+      schema: "glasswing/cross-origin-provenance/v1",
+      generatedAt: new Date().toISOString(),
+      originA: typeof window !== "undefined" ? window.location.origin : "https://glasswing-web.vercel.app",
+      originB: "https://tidemark-sky.vercel.app/tidemark",
+      peerIntegrity: {
+        pinnedSha256: PINNED_TIDEMARK_SHA256,
+        liveStatus: this.peerPin.status,
+        verifiedSha256: this.peerPin.sha256 || null,
+      },
+      privacyBoundary: {
+        visitorSuburbKeptOnOriginA: true,
+        localSuburbSha256Prefix: suburbDigest,
+        localDistanceKm: distanceKm,
+        transmittedToOriginB: { stationId: sp.stationId, isoDate },
+      },
+      deterministicCodeGuard: {
+        speciesId: sp.id,
+        maxWindKmh: sp.maxWindKmh,
+        observedWindKmh: windNum,
+        cloudPct: cloudNum,
+        rainPct: rainNum,
+        verifiedVerdict: guard.verdict,
+        adjustedByCode: guard.adjustedByCode,
+        note: guard.guardNote,
+      },
+      executionSource: source,
+    };
+    receipt.receiptSha256 = await sha256Hex(JSON.stringify(receipt));
+    pre.textContent = JSON.stringify(receipt, null, 2);
   }
 
   selectSpecies(speciesId, openModal = false) {

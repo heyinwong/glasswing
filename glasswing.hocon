@@ -50,7 +50,7 @@ Partner tools ask another site's assistant after the visitor agrees on a card th
 """,
 
             "cruse_rules": """
-PRESENTATION: Keep chat replies brief and factual (2-4 concise bullets) because your main output renders directly on the Glasswing page via website_render_field_brief. Use render_cruse with {"version":1,"components":[...]} only when a choice or form genuinely helps. Give each component a stable id.
+PRESENTATION: Reply in 2-4 crisp factual Markdown bullets after updating the Glasswing page via website_render_field_brief. Never call render_cruse — the main page Dawn Field Brief renders structured telemetry directly.
 Do not ask the visitor to confirm an irreversible action in chat: the browser asks them when you call the tool.
 """
         }
@@ -80,7 +80,7 @@ How to work:
 - Delegate suburb distance ranking, habitat filtering, or outing brief preparation to outing_planner. NEVER include the visitor's suburb or home location in the TideMark request — keep location strictly local on Glasswing and send only stationId and YYYY-MM-DD date to TideMark.
 - Only call website_select_species_plate when the visitor asks to open or switch a species plate on the page.
 - Whenever the visitor asks about sunrise, golden hour, tide height, mudflat exposure, cloud cover, or wind for a field walk, call tidemark using a concise (<140 char) request containing only the exact stationId and YYYY-MM-DD date.
-- After TideMark returns live numbers, ALWAYS call website_render_field_brief with the exact TideMark numbers (goldenHour, tideSummary, windKmh, cloudPct, rainPct, proposedVerdict, headline, tip) so the main Glasswing page displays the code-verified Field Brief Card directly. Respect any code-guard verdict adjustment returned by website_render_field_brief.
+- After TideMark returns live numbers, ALWAYS call website_render_field_brief with the exact TideMark numbers (goldenHour, tideSummary, windKmh, cloudPct, rainPct, proposedVerdict, headline, tip) so the main Glasswing page displays the code-verified Field Brief directly. Never call render_cruse. Respect any code-guard verdict adjustment returned by website_render_field_brief.
 - To seal an immutable SHA-256 field log, call website_get_journal_state in the same turn for expectedVersion, then call website_seal_field_log (the browser opens the confirmation dialog).
 {partner_rules}
 {cruse_rules}

@@ -260,6 +260,44 @@ code, pre { font-family: var(--mono); }
 }
 .guard-line.is-adjusted { background: var(--warn-soft); border-left-color: var(--warn); color: var(--warn); }
 
+/* 3-Day Dawn Optimizer Strip */
+.three-day-strip {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  margin: 0 0 18px;
+}
+.day-btn {
+  text-align: left; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--bg); color: var(--ink);
+  font-family: var(--sans); cursor: pointer;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.day-btn:hover { border-color: var(--accent); background: var(--surface); }
+.day-btn.is-selected { border-color: var(--accent); background: #f2f7fa; }
+.day-btn-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; }
+.day-best-tag {
+  padding: 1px 7px; border-radius: var(--r-pill);
+  background: var(--ok-soft); color: var(--ok); font-size: 11px; font-weight: 600;
+}
+.day-btn-metrics { font-family: var(--mono); font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+
+/* Cryptographic Verification Receipt */
+.receipt-details { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
+.receipt-details > summary {
+  cursor: pointer; font-family: var(--mono); font-size: 11.5px; color: var(--ink-muted);
+  list-style: none; display: inline-flex; align-items: center; gap: 6px;
+}
+.receipt-details > summary::-webkit-details-marker { display: none; }
+.receipt-details > summary:hover { color: var(--ink); }
+.receipt-details > summary::before { content: "+"; color: var(--accent); font-weight: 600; }
+.receipt-details[open] > summary::before { content: "−"; }
+.receipt-body { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.receipt-pre {
+  margin: 0; width: 100%; padding: 12px 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm);
+  font-size: 11.5px; line-height: 1.5; color: var(--ink); overflow-x: auto;
+}
+
 .brief-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .brief-actions .ext-link { margin-left: auto; }
 .privacy-footnote {
@@ -571,6 +609,7 @@ dialog.assistant-review button.assistant-decline { background: var(--bg); color:
   .nav-link { display: none; }
   .archive-cover { padding: 28px 0 28px; }
   .plates-grid { grid-template-columns: 1fr; }
+  .three-day-strip { grid-template-columns: 1fr; }
   .plate-item.is-wide { grid-column: span 1; }
   .sheet-text { padding: 22px 20px; }
   .brief-actions .ext-link { margin-left: 0; }

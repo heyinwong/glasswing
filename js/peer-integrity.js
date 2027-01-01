@@ -1,10 +1,10 @@
 // Cryptographic Peer Integrity Pinning (inspired by Open Agentic Web peer-pinning patterns).
-// Fetches TideMark's published tidemark.network.json via CORS and verifies its SHA-256 hash in the browser
-// so visitors immediately know whether the peer agent's instructions match the pinned fingerprint.
+// Fetches TideMark's published tidemark.network.json via CORS ONLY after visitor consent or explicit click,
+// and verifies its SHA-256 hash in the browser against the pinned 2-agent network digest.
 
 export const TIDEMARK_NETWORK_URL = "https://tidemark-sky.vercel.app/tidemark.network.json";
 export const PINNED_TIDEMARK_SHA256 =
-  "5ade5a8d2ff4941fc89c3006756d606d641e36e5c1e5208b3845dfdff7c92069";
+  "01d80bb23a00a93aa25e8fe7fe688e8bfb6c88d6aef8324a01c8fa4489889d7f";
 
 export async function sha256BytesHex(buffer) {
   const digest = await crypto.subtle.digest("SHA-256", buffer);

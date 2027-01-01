@@ -74,7 +74,7 @@
         </form>
 
         <div class="cover-meta">
-          <button type="button" id="hero-pin-badge" class="pin-btn" title="Verify TideMark network SHA-256 fingerprint">TideMark pin sha256:5ade5a8d</button>
+          <button type="button" id="hero-pin-badge" class="pin-btn" title="Verify TideMark network SHA-256 fingerprint">TideMark pin sha256:01d80bb2</button>
           <nav class="habitat-tabs" id="habitat-bar" aria-label="Filter by habitat">
             <button type="button" class="hab-tab active" data-habitat="all">All (12)</button>
             <button type="button" class="hab-tab" data-habitat="coast">Coast (4)</button>
@@ -153,12 +153,23 @@
             <span id="brief-guard-text">Verified by local site code</span>
           </p>
 
+          <!-- 3-Day Dawn Window Optimizer Strip (Clickable mornings) -->
+          <div id="brief-3day-wrap" class="three-day-strip" hidden aria-label="Next 3 dawn windows"></div>
+
           <div class="brief-actions">
             <button type="button" id="btn-brief-ai" class="btn-primary">Check live tide with AI</button>
             <button type="button" id="btn-brief-log" class="btn-secondary">Log sighting</button>
             <a id="brief-tidemark-link" href="https://tidemark-sky.vercel.app/" target="_blank" rel="noopener" class="ext-link">Open TideMark chart ↗</a>
           </div>
           <p id="brief-privacy-line" class="privacy-footnote"></p>
+
+          <details id="brief-receipt-details" class="receipt-details">
+            <summary>Cross-origin verification receipt (JSON)</summary>
+            <div class="receipt-body">
+              <pre id="brief-receipt-json" class="receipt-pre"></pre>
+              <button type="button" id="btn-export-receipt" class="btn-secondary">Export JSON proof</button>
+            </div>
+          </details>
         </div>
       </div>
     </section>
@@ -191,7 +202,7 @@
         <i class="trace-dot" aria-hidden="true"></i>
         <span id="trace-line">TideMark linked</span>
       </span>
-      <span id="drawer-pin-chip" class="pin-status">pin sha256:5ade5a8d</span>
+      <span id="drawer-pin-chip" class="pin-status">pin sha256:01d80bb2</span>
     </div>
 
     <p id="assistant-status" class="sr-only" role="status">Connecting</p>
