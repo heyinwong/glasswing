@@ -16,7 +16,7 @@ import { PINNED_TIDEMARK_SHA256, verifyTideMarkFingerprint } from "./js/peer-int
 const ALLOWED_OBS_TYPES = ["field-sighting", "planned-walk"];
 
 function escapeHtml(s) {
-  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function tomorrowIso() {
