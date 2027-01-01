@@ -68,6 +68,7 @@ class GlasswingPage {
     };
     this.lastDialogClosedAt = 0;
     this.lastBrief = null;
+    this.lastReceiptCtx = null;
     this.logs = [];
     this.bound = false;
   }
@@ -270,6 +271,16 @@ class GlasswingPage {
     this.renderPeerPinBadges();
     this.peerPin = await verifyTideMarkFingerprint();
     this.renderPeerPinBadges();
+    if (this.lastReceiptCtx) {
+      const priv = document.querySelector("#brief-privacy-line");
+      if (priv && this.peerPin.status === "pinned") {
+        const sub = this.lastReceiptCtx.suburbName
+          ? `Privacy: "${this.lastReceiptCtx.suburbName}" stayed strictly local on Glasswing`
+          : "Privacy: zero personal location transmitted across origins";
+        priv.textContent = `${sub} · ✓ TideMark pinned sha256:${this.peerPin.shortHash}`;
+      }
+      this.updateProvenanceReceipt(this.lastReceiptCtx);
+    }
     return this.peerPin;
   }
 
@@ -596,7 +607,7 @@ class GlasswingPage {
       set("#brief-privacy-line", privParts.join(" · "));
 
       // Populate real cryptographic cross-origin provenance receipt (downloadable JSON proof)
-      this.updateProvenanceReceipt({
+      this.lastReceiptCtx = {
         sp,
         isoDate,
         suburbName: distInfo.suburb?.name || null,
@@ -606,7 +617,8 @@ class GlasswingPage {
         rainNum,
         guard,
         source,
-      });
+      };
+      this.updateProvenanceReceipt(this.lastReceiptCtx);
 
       if (source === "zero-key-live") {
         sec?.scrollIntoView({ behavior: "smooth", block: "nearest" });
