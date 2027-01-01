@@ -238,18 +238,20 @@ code, pre { font-family: var(--mono); }
 .brief-headline { margin: 16px 0 4px; font-size: 16px; font-weight: 600; color: var(--ink); max-width: 64ch; }
 .brief-tip { margin: 0 0 22px; font-size: 14px; color: var(--ink-muted); max-width: 64ch; }
 
-/* Unboxed 4-Column Telemetry Ledger */
+/* Unboxed 5-Column Telemetry Ledger */
 .telemetry-ledger {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px;
   margin: 0 0 18px; padding: 16px 0;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
 .telemetry-ledger dt { font-size: 12px; font-weight: 500; color: var(--ink-muted); margin-bottom: 4px; }
 .telemetry-ledger dd {
-  margin: 0; font-family: var(--mono); font-size: 13.5px; font-weight: 500;
+  margin: 0; font-family: var(--mono); font-size: 13px; font-weight: 500;
   font-variant-numeric: tabular-nums; color: var(--ink);
 }
+.inat-inline-link { color: var(--accent); text-decoration: none; font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.inat-inline-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .guard-line {
   margin: 0 0 20px; padding: 8px 12px;
@@ -498,6 +500,7 @@ dialog.plate-dialog::backdrop { background: rgba(17, 28, 25, 0.42); backdrop-fil
 .live-strip-verdict { font-size: 12.5px; font-weight: 600; color: var(--ok); }
 .live-strip.is-caution .live-strip-verdict { color: var(--warn); }
 .live-strip-stats { margin: 0; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.live-strip-inat { margin: 6px 0 0; padding-top: 6px; border-top: 1px solid var(--border); }
 
 .sheet-note { margin: 0 0 16px; font-size: 14.5px; color: var(--ink); line-height: 1.55; }
 

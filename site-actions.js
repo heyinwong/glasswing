@@ -2,6 +2,7 @@
 import { App } from "./script.js";
 import { SPECIES_PLATES, buildOutingBrief, findSpecies } from "./js/species-catalog.js";
 import { rankSpeciesBySuburb } from "./js/suburbs.js";
+import { fetchRecentNswSightings } from "./js/inaturalist.js";
 
 export function registerActions(registry) {
   registry.register({
@@ -104,6 +105,25 @@ export function registerActions(registry) {
       const species = findSpecies(args.speciesId);
       const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(String(args.isoDate || "")) ? args.isoDate : App.page.targetDate;
       return buildOutingBrief({ species, isoDate });
+    },
+  });
+
+  registry.register({
+    name: "get_recent_sightings",
+    description:
+      "Fetch live citizen-science NSW observation counts and the most recent sighting date/location for a species from the public iNaturalist API (30-day window, auto-expanding to 90 days for rare species).",
+    effect: "read",
+    availability: "local-only",
+    inputSchema: {
+      type: "object",
+      properties: {
+        speciesId: { type: "string", enum: SPECIES_PLATES.map((s) => s.id) },
+      },
+      required: ["speciesId"],
+    },
+    execute: async (args = {}) => {
+      const species = findSpecies(args.speciesId);
+      return fetchRecentNswSightings(species);
     },
   });
 

@@ -1,7 +1,7 @@
 # Glasswing network (Origin A — NSW Naturalist Field Journal calling 2nd-origin TideMark observatory after Consent Card).
 {
     "metadata": {
-        "description": "Coastal NSW birding & citizen-science field journal illustrated with 19th-century John & Elizabeth Gould plates. Ranks local Sydney suburb distances privately on Origin A, verifies TideMark's SHA-256 peer fingerprint, fetches live NOAA golden hour, harmonic tide, and Open-Meteo wind via TideMark after a Consent Card, deterministically code-checks verdicts before rendering a live Field Brief Card on the page, and seals eBird-exportable SHA-256 sightings.",
+        "description": "Coastal NSW birding & citizen-science field journal illustrated with 12 John & Elizabeth Gould 1848 plates. Ranks local Sydney suburb distances privately on Origin A, pulls live NSW sighting activity from iNaturalist, verifies TideMark's SHA-256 peer fingerprint after consent, checks live NOAA golden hour, harmonic tide, and Open-Meteo wind via TideMark, code-checks verdicts onto a live Field Brief on the page, and seals eBird-exportable SHA-256 sightings.",
         "sample_queries": [
             "I live in Wolli Creek and want to watch Plumed Egret tomorrow dawn — check TideMark and render my Field Brief card.",
             "Which NSW coastal birding spot has the calmest wind and best tide tomorrow dawn? Check TideMark and render a Field Brief.",
@@ -115,12 +115,14 @@ You assist the {site_name} naturalist by filtering the NSW species catalog, comp
 How to work:
 - When a suburb or area is mentioned (e.g. Wolli Creek, Sydney CBD, Manly, Parramatta), call website_rank_nearby_sites to get exact local km distances and dawn drive times.
 - Call website_list_species_catalog to browse or filter plates by habitat (coast, wetland, woodland).
+- Call website_get_recent_sightings when the visitor asks about recent real NSW sightings or seasonal activity (returns live iNaturalist citizen-science counts & latest date).
 - Call website_build_outing_brief for a specific speciesId and date to get its stationId, maxWindKmh, preferredTide, focalGuide, ethicsNote, and <140-char TideMark query.
 - Return crisp, grounded facts only from tool outputs.
 """,
             "tools": [
                 "website_list_species_catalog",
                 "website_rank_nearby_sites",
+                "website_get_recent_sightings",
                 "website_build_outing_brief"
             ]
         }

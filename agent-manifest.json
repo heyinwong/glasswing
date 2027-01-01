@@ -5,7 +5,7 @@
       "name": "glasswing",
       "front_man": "field_naturalist",
       "hocon": "./glasswing.network.json",
-      "description": "Coastal NSW birding & citizen-science field journal illustrated with 19th-century John & Elizabeth Gould plates. Ranks local Sydney suburb distances privately on Origin A, verifies TideMark's SHA-256 peer fingerprint, fetches live NOAA golden hour, harmonic tide, and Open-Meteo wind via TideMark after a Consent Card, deterministically code-checks verdicts before rendering a live Field Brief Card on the page, and seals eBird-exportable SHA-256 sightings.",
+      "description": "Coastal NSW birding & citizen-science field journal illustrated with 12 John & Elizabeth Gould 1848 plates. Ranks local Sydney suburb distances privately on Origin A, pulls live NSW sighting activity from iNaturalist, verifies TideMark's SHA-256 peer fingerprint after consent, checks live NOAA golden hour, harmonic tide, and Open-Meteo wind via TideMark, code-checks verdicts onto a live Field Brief on the page, and seals eBird-exportable SHA-256 sightings.",
       "tags": [
         "agentified-website",
         "natural-history",
@@ -76,6 +76,7 @@
       "select_species_plate",
       "list_species_catalog",
       "rank_nearby_sites",
+      "get_recent_sightings",
       "build_outing_brief",
       "render_field_brief",
       "seal_field_log"

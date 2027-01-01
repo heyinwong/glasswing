@@ -8,6 +8,7 @@ import {
   findSpecies,
 } from "./js/species-catalog.js";
 import { fetchSpeciesDawnSnapshot } from "./js/live-sky-preview.js";
+import { fetchRecentNswSightings } from "./js/inaturalist.js";
 import { NSW_SUBURBS, rankSpeciesBySuburb } from "./js/suburbs.js";
 import { PINNED_TIDEMARK_SHA256, verifyTideMarkFingerprint } from "./js/peer-integrity.js";
 
@@ -469,6 +470,25 @@ class GlasswingPage {
       if (rainNum !== null) skyParts.push(`${rainNum}% rain`);
       set("#brief-sky", skyParts.length ? skyParts.join(" · ") : "Live sky ready");
 
+      const briefInat = document.querySelector("#brief-inat");
+      if (briefInat) {
+        briefInat.textContent = "Checking…";
+        briefInat.href = `https://www.inaturalist.org/observations?place_id=6825&taxon_name=${encodeURIComponent(sp.scientificName)}`;
+        const targetId = sp.id;
+        fetchRecentNswSightings(sp).then((inat) => {
+          if (this.lastBrief?.species?.id !== targetId) return;
+          if (inat.ok && typeof inat.total === "number") {
+            briefInat.textContent = `${inat.total} (${inat.windowDays}d) ↗`;
+            briefInat.href = inat.latestUrl || inat.browseUrl;
+            briefInat.title = inat.latestDate
+              ? `Latest NSW sighting: ${inat.latestDate} near ${inat.latestPlace}`
+              : `View ${sp.commonName} on iNaturalist NSW`;
+          } else {
+            briefInat.textContent = "iNaturalist NSW ↗";
+          }
+        });
+      }
+
       const guardBar = document.querySelector("#brief-guard-bar");
       guardBar?.classList.toggle("is-adjusted", guard.adjustedByCode || guard.verdict === "caution");
       set("#brief-guard-text", `${guard.adjustedByCode ? "⚠ " : "✓ "}${guard.guardNote}`);
@@ -566,6 +586,22 @@ class GlasswingPage {
       }
       set("#sheet-live-stats", parts.join(" · "));
     });
+
+    const sheetInat = document.querySelector("#sheet-inat-link");
+    if (sheetInat) {
+      sheetInat.textContent = "Checking live iNaturalist NSW sightings…";
+      sheetInat.href = `https://www.inaturalist.org/observations?place_id=6825&taxon_name=${encodeURIComponent(sp.scientificName)}`;
+      fetchRecentNswSightings(sp).then((inat) => {
+        if (this.activeSpecies?.id !== openedId) return;
+        if (inat.ok && typeof inat.total === "number") {
+          const latest = inat.latestDate ? ` · latest ${inat.latestDate} (${inat.latestPlace})` : "";
+          sheetInat.textContent = `iNaturalist NSW (${inat.windowDays}d): ${inat.total} sightings${latest} ↗`;
+          sheetInat.href = inat.latestUrl || inat.browseUrl;
+        } else {
+          sheetInat.textContent = "Browse NSW sightings on iNaturalist ↗";
+        }
+      });
+    }
 
     const dlg = document.querySelector("#plate-dialog");
     if (dlg && !dlg.open && typeof dlg.showModal === "function") {
